@@ -18,9 +18,9 @@
     .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
     .btn-accent:hover { filter: brightness(0.94); color: #fff; }
     .card-soft { border: 0; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,.06); }
-    .reward-ready {
+    .solde-ready {
       border: 2px solid #15803d !important;
-      background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 100%) !important;
+      background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%) !important;
     }
     .blocked-card { opacity: 0.75; border: 2px dashed #dc3545 !important; background: #fff5f5 !important; }
     .progress { height: 10px; border-radius: 999px; background: rgba(0,0,0,.1); }
@@ -217,7 +217,7 @@
     <main id="adminView" class="container py-3 d-none">
       <ul class="nav nav-tabs mb-3 flex-nowrap overflow-auto">
         <li class="nav-item"><button class="nav-link active fw-semibold" data-bs-toggle="tab" data-bs-target="#paneClients" type="button"><i class="fa-solid fa-users me-1"></i> Clients</button></li>
-        <li class="nav-item"><button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#paneLayout" type="button"><i class="fa-solid fa-sliders me-1"></i> Mise en page</button></li>
+        <li class="nav-item"><button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#paneLayout" type="button"><i class="fa-solid fa-sliders me-1"></i> Règles & Apparence</button></li>
         <li class="nav-item"><button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#panePasswords" type="button"><i class="fa-solid fa-shield-halved me-1"></i> Mots de passe</button></li>
       </ul>
 
@@ -233,7 +233,7 @@
             <div class="col-4">
               <select id="filterStatus" class="form-select shadow-sm" onchange="renderClients()">
                 <option value="all">Tous</option>
-                <option value="ready">Gratuit prêt</option>
+                <option value="has_solde">Solde &gt; 0 DH</option>
                 <option value="active">Actifs</option>
                 <option value="blocked">Bloqués</option>
               </select>
@@ -241,19 +241,23 @@
           </div>
           <div class="d-flex justify-content-between small text-muted mb-2 px-1">
             <span id="statsTotal">0 client(s)</span>
-            <span id="statsReady" class="text-success fw-semibold">0 gratuite(s)</span>
+            <span id="statsReady" class="text-success fw-semibold">0 DH solde cumulé</span>
           </div>
           <div id="clientsList" class="row g-3"></div>
         </div>
 
         <div class="tab-pane fade" id="paneLayout">
           <div class="card card-soft p-3 mb-3">
-            <h6 class="fw-bold mb-3">Paramètres & Apparence</h6>
+            <h6 class="fw-bold mb-3">Paramètres Cashback & Apparence</h6>
             <div class="mb-3"><label class="form-label small fw-semibold">Nom du café</label><input id="cfgName" class="form-control" /></div>
             <div class="row g-2 mb-3">
-              <div class="col-4"><label class="form-label small fw-semibold">Seuil (DH)</label><input id="cfgTarget" type="number" class="form-control" min="10" step="5" /></div>
-              <div class="col-4"><label class="form-label small fw-semibold">Gratuité max (DH)</label><input id="cfgRewardMax" type="number" class="form-control" min="5" step="5" /></div>
+              <div class="col-4"><label class="form-label small fw-semibold">Palier cumul (DH)</label><input id="cfgTarget" type="number" class="form-control" min="5" step="5" /></div>
+              <div class="col-4"><label class="form-label small fw-semibold">Bonus gagné (DH)</label><input id="cfgRewardMax" type="number" class="form-control" min="1" step="1" /></div>
               <div class="col-4"><label class="form-label small fw-semibold">Couleur</label><input id="cfgColor" type="color" class="form-control form-control-color w-100" /></div>
+            </div>
+            <div class="alert alert-light border small py-2 mb-3">
+              <i class="fa-solid fa-circle-info me-1 accent-text"></i>
+              Règle active : chaque <strong id="rulePreviewStep">50 DH</strong> cumulés ajoute <strong id="rulePreviewBonus">5 DH</strong> au solde fidélité du client.
             </div>
             <div class="mb-3">
               <label class="form-label small fw-semibold">Style d'affichage</label>
@@ -330,12 +334,102 @@
             <button type="button" class="btn btn-outline-light" onclick="fillGeneratedCode()"><i class="fa-solid fa-shuffle"></i></button>
           </div>
         </div>
-        <div class="mb-2 fs-field"><label class="form-label fw-semibold small" for="mSpent">Cumul actuel (DH)</label><input id="mSpent" type="number" min="0" step="1" inputmode="numeric" class="form-control form-control-lg fs-field" value="0" /></div>
+        <div class="row g-2">
+          <div class="col-6 fs-field">
+            <label class="form-label fw-semibold small" for="mSpent">Cumul en cours (DH)</label>
+            <input id="mSpent" type="number" min="0" step="0.5" inputmode="decimal" class="form-control form-control-lg fs-field" value="0" />
+          </div>
+          <div class="col-6 fs-field">
+            <label class="form-label fw-semibold small" for="mSolde">Solde fidélité (DH)</label>
+            <input id="mSolde" type="number" min="0" step="0.5" inputmode="decimal" class="form-control form-control-lg fs-field" value="0" />
+          </div>
+        </div>
       </div>
     </div>
     <div class="fs-modal-footer">
       <button type="button" class="btn btn-outline-light py-2 px-3 fw-semibold" onclick="closeClientModal()">Annuler</button>
       <button type="button" class="btn btn-primary flex-fill py-2 fw-semibold" onclick="submitClientModal()"><i class="fa-solid fa-check me-1"></i> Enregistrer</button>
+    </div>
+  </div>
+
+  <!-- Modale Encaissement / Consommation & Utilisation Solde Fidélité -->
+  <div id="txFullscreenModal" class="fs-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="fs-modal-header">
+      <div class="fw-semibold" id="txModalTitle"><i class="fa-solid fa-cash-register me-2 accent-text"></i>Encaissement</div>
+      <button type="button" class="btn btn-sm btn-outline-light" onclick="closeTxModal()"><i class="fa-solid fa-xmark fs-6"></i></button>
+    </div>
+    <div class="fs-modal-body">
+      <div class="card card-soft p-3 mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div>
+            <div class="scan-detail-label">Client</div>
+            <h5 class="fw-bold text-white mb-0" id="txClientName">-</h5>
+          </div>
+          <span class="code-pill" id="txClientCode">-</span>
+        </div>
+        <div class="row g-2 mt-2">
+          <div class="col-6">
+            <div class="p-2 rounded-3" style="background:#141417; border:1px solid #27272a;">
+              <div class="scan-detail-label">Solde fidélité dispo</div>
+              <div class="fs-5 fw-bold text-success" id="txCurrentSolde">0 DH</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-2 rounded-3" style="background:#141417; border:1px solid #27272a;">
+              <div class="scan-detail-label">Cumul vers +<span id="txStepBonus">5</span> DH</div>
+              <div class="fs-5 fw-bold text-warning" id="txCurrentCumul">0 / 50 DH</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-soft p-3 mb-3">
+        <div class="mb-3 fs-field">
+          <label class="form-label fw-semibold small" for="txTotalBill">Total de la consommation (DH) *</label>
+          <input id="txTotalBill" type="number" min="0" step="0.5" inputmode="decimal" class="form-control form-control-lg fs-field" placeholder="Ex: 30" oninput="recalcTxPreview()" />
+        </div>
+
+        <div class="mb-2 fs-field">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label fw-semibold small mb-0" for="txUseSolde">Montant à déduire du solde fidélité (DH)</label>
+            <button type="button" id="btnUseMaxSolde" class="btn btn-sm btn-outline-success py-0 px-2" onclick="fillMaxUsableSolde()">Max utilisable</button>
+          </div>
+          <input id="txUseSolde" type="number" min="0" step="0.5" inputmode="decimal" class="form-control form-control-lg fs-field" value="0" oninput="recalcTxPreview()" />
+          <div id="txSoldeError" class="text-danger small mt-1 d-none"></div>
+        </div>
+      </div>
+
+      <div class="card card-soft p-3" style="border-color: #3b82f6 !important;">
+        <div class="scan-detail-label mb-2">Résumé de l'opération</div>
+        <div class="d-flex justify-content-between py-1 border-bottom border-secondary">
+          <span class="text-secondary small">Total consommation</span>
+          <span class="fw-semibold text-white" id="prevTotal">0 DH</span>
+        </div>
+        <div class="d-flex justify-content-between py-1 border-bottom border-secondary">
+          <span class="text-secondary small">Déduit du solde fidélité</span>
+          <span class="fw-semibold text-danger" id="prevUsedSolde">-0 DH</span>
+        </div>
+        <div class="d-flex justify-content-between py-2 border-bottom border-secondary">
+          <span class="fw-bold text-primary">Reste à payer en espèces</span>
+          <span class="fs-5 fw-bold text-white" id="prevCashPaid">0 DH</span>
+        </div>
+        <div class="d-flex justify-content-between py-1 mt-1">
+          <span class="text-secondary small">Nouveau bonus fidélité gagné</span>
+          <span class="fw-bold text-success" id="prevEarnedBonus">+0 DH</span>
+        </div>
+        <div class="d-flex justify-content-between py-1">
+          <span class="text-secondary small">Nouveau solde fidélité final</span>
+          <span class="fw-bold text-success" id="prevFinalSolde">0 DH</span>
+        </div>
+        <div class="d-flex justify-content-between py-1">
+          <span class="text-secondary small">Nouveau cumul en cours</span>
+          <span class="fw-semibold text-warning" id="prevFinalCumul">0 / 50 DH</span>
+        </div>
+      </div>
+    </div>
+    <div class="fs-modal-footer">
+      <button type="button" class="btn btn-outline-light py-2 px-3 fw-semibold" onclick="closeTxModal()">Annuler</button>
+      <button type="button" id="btnConfirmTx" class="btn btn-success flex-fill py-2 fw-semibold" onclick="submitTxModal()"><i class="fa-solid fa-check me-1"></i> Valider l'opération</button>
     </div>
   </div>
 
@@ -369,14 +463,40 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbyn-isy3Sbdy1FJb1-ZxIS31sqnj7wgJaM0E7Ky_-eWRxzWWF0ly_hmPq-k9I--Bx_KxA/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycby5UT24TFMEq4H9Tp_iY_Z19vYCCVtl7w8Ulx1-2hOTUwPj986e6EOFBC1Yunx1WGcS/exec";
     const DEV_PHONE = "212608975435";
 
-    let state = { settings: { name: "Fidélité Café", targetAmount: 150, rewardMax: 30, accent: "#d97706", density: "comfort" }, passwords: [], clients: [] };
+    let state = {
+      settings: { name: "Fidélité Café", targetAmount: 50, rewardMax: 5, accent: "#d97706", density: "comfort" },
+      passwords: [],
+      clients: []
+    };
     let session = { role: null, passwordHash: null, clientCode: null, clientPhone: null };
     let editingClientId = null;
+    let activeTxClientId = null;
+    let activeTxReturnToScan = false;
     let html5QrScanner = null;
     let isScannerRunning = false;
+
+    function round2(n) {
+      return Math.round((Number(n) || 0) * 100) / 100;
+    }
+
+    function getStepAmount() {
+      return Math.max(5, parseFloat(state.settings.targetAmount) || 50);
+    }
+
+    function getStepBonus() {
+      return Math.max(1, parseFloat(state.settings.rewardMax) || 5);
+    }
+
+    function getClientSolde(c) {
+      return round2(c?.solde || 0);
+    }
+
+    function getClientCumul(c) {
+      return round2(c?.spent || 0);
+    }
 
     function openContactModal() {
       const msg = encodeURIComponent("Salam M.Seddik, bghit ntwasl m3ak bkhosos application Fidélité Café.");
@@ -403,16 +523,22 @@
     }
 
     function applySettingsUI() {
-      if (!state.settings.targetAmount) state.settings.targetAmount = 150;
-      if (!state.settings.rewardMax) state.settings.rewardMax = 30;
+      if (!state.settings.targetAmount) state.settings.targetAmount = 50;
+      if (!state.settings.rewardMax) state.settings.rewardMax = 5;
+      const step = getStepAmount();
+      const bonus = getStepBonus();
       document.documentElement.style.setProperty("--accent", state.settings.accent || "#d97706");
       document.getElementById("authSalonTitle").textContent = state.settings.name;
       document.getElementById("headerSalonTitle").textContent = state.settings.name;
       document.getElementById("cfgName").value = state.settings.name;
-      document.getElementById("cfgTarget").value = state.settings.targetAmount;
-      document.getElementById("cfgRewardMax").value = state.settings.rewardMax;
+      document.getElementById("cfgTarget").value = step;
+      document.getElementById("cfgRewardMax").value = bonus;
       document.getElementById("cfgColor").value = state.settings.accent;
       document.getElementById("cfgDensity").value = state.settings.density;
+      const rStep = document.getElementById("rulePreviewStep");
+      const rBonus = document.getElementById("rulePreviewBonus");
+      if (rStep) rStep.textContent = `${step} DH`;
+      if (rBonus) rBonus.textContent = `${bonus} DH`;
       document.getElementById("clientsList").classList.toggle("compact-grid", state.settings.density === "compact");
     }
 
@@ -445,6 +571,8 @@
 
       if (!data || !data.ok) return Swal.fire({ icon: "error", title: "Accès refusé" });
       state = { ...state, ...data.snapshot };
+      if (!state.settings.targetAmount || state.settings.targetAmount === 150) state.settings.targetAmount = 50;
+      if (!state.settings.rewardMax || state.settings.rewardMax === 30) state.settings.rewardMax = 5;
       document.getElementById("adminPassInput").value = "";
       session = { role: "admin", passwordHash: hash, clientCode: null, clientPhone: null };
       showApp();
@@ -495,32 +623,49 @@
       }
 
       state.settings = data.settings || state.settings;
+      if (!state.settings.targetAmount || state.settings.targetAmount === 150) state.settings.targetAmount = 50;
+      if (!state.settings.rewardMax || state.settings.rewardMax === 30) state.settings.rewardMax = 5;
       applySettingsUI();
+
       const c = data.client;
-      const target = state.settings.targetAmount || 150;
-      const rewardMax = state.settings.rewardMax || 30;
-      const isReady = c.spent >= target;
-      const pct = Math.min(100, Math.round((c.spent / target) * 100));
-      const reste = Math.max(0, +(target - c.spent).toFixed(2));
-      const overflow = Math.max(0, +(c.spent - target).toFixed(2));
+      const step = getStepAmount();
+      const bonus = getStepBonus();
+      const solde = getClientSolde(c);
+      const cumul = getClientCumul(c);
+      const pct = Math.min(100, Math.round(((cumul % step) / step) * 100));
+      const reste = round2(step - (cumul % step));
       const hist = (c.history || []).slice().reverse();
       const normalizedClientPhone = normalizePhone(c.phone || phone);
 
       box.innerHTML = `
-        <div class="card card-soft p-4 ${isReady ? "reward-ready" : ""}">
-          <div class="d-flex justify-content-between align-items-start mb-2">
+        <div class="card card-soft p-4 ${solde > 0 ? "solde-ready" : ""}">
+          <div class="d-flex justify-content-between align-items-start mb-3">
             <div>
               <h5 class="fw-bold mb-1">${escapeHtml(c.name)}</h5>
               <div class="small text-muted mb-1"><i class="fa-solid fa-phone fa-xs me-1"></i>${escapeHtml(c.phone)}</div>
               <span class="code-pill">${escapeHtml(c.code)}</span>
             </div>
-            <span class="badge ${isReady ? "text-bg-success" : "text-bg-warning"} fs-6">${c.spent} DH</span>
+            <div class="text-end">
+              <div class="small text-muted fw-semibold">Solde Fidélité</div>
+              <span class="badge ${solde > 0 ? "text-bg-success" : "text-bg-secondary"} fs-5">${solde} DH</span>
+            </div>
           </div>
-          ${isReady
-            ? `<div class="alert alert-success py-2 small fw-bold mt-2 border-success"><i class="fa-solid fa-gift me-1"></i> Mabrouk ! Consommation GRATUITE (dans la limite de ${rewardMax} DH).${overflow > 0 ? ` (+${overflow} DH reportés)` : ""}</div>`
-            : `<div class="text-muted small mt-2 mb-1">Baqi lik <b>${reste} DH</b> sur ${target} DH pour une consommation gratuite (max ${rewardMax} DH).</div>`
+
+          <div class="p-3 rounded-4 mb-3" style="background: rgba(255,255,255,0.85); border: 1px solid rgba(0,0,0,0.08);">
+            <div class="d-flex justify-content-between align-items-center small mb-1">
+              <span class="fw-semibold text-dark">Cumul vers le prochain +${bonus} DH</span>
+              <span class="fw-bold accent-text">${round2(cumul % step)} / ${step} DH</span>
+            </div>
+            <div class="progress mb-2"><div class="progress-bar bg-warning" style="width:${pct}%"></div></div>
+            <div class="small text-muted">
+              Baqi lik <b>${reste} DH</b> bach tzid <b>+${bonus} DH</b> f solde fidélité dialek (chaque ${step} DH = +${bonus} DH).
+            </div>
+          </div>
+
+          ${solde > 0
+            ? `<div class="alert alert-success py-2 small fw-semibold border-success"><i class="fa-solid fa-wallet me-1"></i> Vous pouvez utiliser tout ou une partie de vos <b>${solde} DH</b> sur n'importe quelle consommation au café !</div>`
+            : `<div class="alert alert-light border py-2 small text-muted"><i class="fa-solid fa-coins me-1"></i> Cumulez ${step} DH de consommations pour gagner ${bonus} DH de solde fidélité.</div>`
           }
-          <div class="progress mb-3"><div class="progress-bar ${isReady ? "bg-success" : "bg-warning"}" style="width:${pct}%"></div></div>
 
           <!-- QR Code généré à partir du numéro du client -->
           <div class="text-center my-3 p-3 rounded-4" style="background: rgba(255,255,255,0.75); border: 1px dashed rgba(0,0,0,0.15);">
@@ -529,8 +674,8 @@
             <div class="small text-muted mt-2">Présentez ce QR code au café pour scanner votre compte (${escapeHtml(normalizedClientPhone)})</div>
           </div>
 
-          <div class="small fw-semibold mb-2">Historique (cycle actuel)</div>
-          ${hist.length ? `<ul class="list-group list-group-flush small">${hist.slice(0, 6).map(h => `<li class="list-group-item px-0 d-flex justify-content-between bg-transparent"><span>${escapeHtml(h.label)}</span><span class="fw-semibold">${escapeHtml(h.delta)}</span></li>`).join("")}</ul>` : '<div class="text-muted small">Aucune opération.</div>'}
+          <div class="small fw-semibold mb-2">Historique des opérations</div>
+          ${hist.length ? `<ul class="list-group list-group-flush small">${hist.slice(0, 8).map(h => `<li class="list-group-item px-0 d-flex justify-content-between bg-transparent"><span>${escapeHtml(h.label)}</span><span class="fw-semibold">${escapeHtml(h.delta)}</span></li>`).join("")}</ul>` : '<div class="text-muted small">Aucune opération.</div>'}
         </div>
       `;
 
@@ -550,6 +695,8 @@
 
     function lockApp() {
       closeQrScannerModal();
+      closeTxModal();
+      closeClientModal();
       session = { role: null, passwordHash: null, clientCode: null, clientPhone: null };
       document.body.classList.remove("admin-open");
       document.getElementById("btnSyncNow").classList.add("d-none");
@@ -578,6 +725,163 @@
         document.getElementById("clientViewCode").value = session.clientCode || "";
       }
     }
+
+    /* ==================== ENCAISSEMENT & UTILISATION SOLDE FIDÉLITÉ ==================== */
+    function openTxModal(clientId, returnToScan = false) {
+      const c = state.clients.find(x => x.id === clientId);
+      if (!c || c.blocked) return;
+      activeTxClientId = clientId;
+      activeTxReturnToScan = returnToScan;
+
+      const step = getStepAmount();
+      const bonus = getStepBonus();
+      const solde = getClientSolde(c);
+      const cumul = getClientCumul(c);
+
+      document.getElementById("txClientName").textContent = c.name;
+      document.getElementById("txClientCode").textContent = c.code;
+      document.getElementById("txCurrentSolde").textContent = `${solde} DH`;
+      document.getElementById("txStepBonus").textContent = bonus;
+      document.getElementById("txCurrentCumul").textContent = `${cumul} / ${step} DH`;
+
+      document.getElementById("txTotalBill").value = "";
+      document.getElementById("txUseSolde").value = "0";
+      document.getElementById("txSoldeError").classList.add("d-none");
+
+      recalcTxPreview();
+      document.getElementById("txFullscreenModal").classList.add("open");
+      document.body.style.overflow = "hidden";
+      setTimeout(() => document.getElementById("txTotalBill").focus(), 100);
+    }
+
+    function closeTxModal() {
+      document.getElementById("txFullscreenModal").classList.remove("open");
+      if (!document.getElementById("qrScannerModal").classList.contains("open")) {
+        document.body.style.overflow = "";
+      }
+      activeTxClientId = null;
+      activeTxReturnToScan = false;
+    }
+
+    function fillMaxUsableSolde() {
+      const c = state.clients.find(x => x.id === activeTxClientId);
+      if (!c) return;
+      const total = Math.max(0, parseFloat(document.getElementById("txTotalBill").value) || 0);
+      const solde = getClientSolde(c);
+      const maxUsable = round2(Math.min(solde, total));
+      document.getElementById("txUseSolde").value = maxUsable;
+      recalcTxPreview();
+    }
+
+    function computeTxValues(c) {
+      const step = getStepAmount();
+      const bonus = getStepBonus();
+      const currentSolde = getClientSolde(c);
+      const currentCumul = getClientCumul(c);
+
+      const totalBill = round2(Math.max(0, parseFloat(document.getElementById("txTotalBill").value) || 0));
+      const usedSolde = round2(Math.max(0, parseFloat(document.getElementById("txUseSolde").value) || 0));
+
+      let error = "";
+      if (usedSolde > currentSolde) {
+        error = `Solde insuffisant (max disponible : ${currentSolde} DH).`;
+      } else if (usedSolde > totalBill) {
+        error = `Le montant déduit (${usedSolde} DH) dépasse le total de la consommation (${totalBill} DH).`;
+      }
+
+      const safeUsed = error ? Math.min(usedSolde, currentSolde, totalBill) : usedSolde;
+      const cashPaid = round2(Math.max(0, totalBill - safeUsed));
+
+      // Le montant réellement payé en espèces s'ajoute au cumul ; chaque palier de 50 DH donne +5 DH de solde fidélité
+      const rawCumul = round2(currentCumul + cashPaid);
+      const paliersAtteints = Math.floor((rawCumul + 1e-9) / step);
+      const earnedBonus = round2(paliersAtteints * bonus);
+      const finalCumul = round2(rawCumul - paliersAtteints * step);
+      const finalSolde = round2(currentSolde - safeUsed + earnedBonus);
+
+      return {
+        step,
+        bonus,
+        currentSolde,
+        currentCumul,
+        totalBill,
+        usedSolde: safeUsed,
+        cashPaid,
+        paliersAtteints,
+        earnedBonus,
+        finalCumul,
+        finalSolde,
+        error
+      };
+    }
+
+    function recalcTxPreview() {
+      const c = state.clients.find(x => x.id === activeTxClientId);
+      if (!c) return;
+      const r = computeTxValues(c);
+
+      const errEl = document.getElementById("txSoldeError");
+      const btnConfirm = document.getElementById("btnConfirmTx");
+
+      if (r.error) {
+        errEl.textContent = r.error;
+        errEl.classList.remove("d-none");
+        btnConfirm.disabled = true;
+      } else {
+        errEl.classList.add("d-none");
+        btnConfirm.disabled = r.totalBill <= 0;
+      }
+
+      document.getElementById("prevTotal").textContent = `${r.totalBill} DH`;
+      document.getElementById("prevUsedSolde").textContent = r.usedSolde > 0 ? `-${r.usedSolde} DH` : `0 DH`;
+      document.getElementById("prevCashPaid").textContent = `${r.cashPaid} DH`;
+      document.getElementById("prevEarnedBonus").textContent = `+${r.earnedBonus} DH`;
+      document.getElementById("prevFinalSolde").textContent = `${r.finalSolde} DH`;
+      document.getElementById("prevFinalCumul").textContent = `${r.finalCumul} / ${r.step} DH`;
+    }
+
+    async function submitTxModal() {
+      const c = state.clients.find(x => x.id === activeTxClientId);
+      if (!c) return;
+      const r = computeTxValues(c);
+      if (r.error || r.totalBill <= 0) return;
+
+      c.solde = r.finalSolde;
+      c.spent = r.finalCumul;
+      if (r.usedSolde > 0) {
+        c.freeUsed = round2((c.freeUsed || 0) + r.usedSolde);
+      }
+
+      c.history = c.history || [];
+      let label = `Conso ${r.totalBill} DH`;
+      if (r.usedSolde > 0) {
+        label += ` (payé ${r.cashPaid} DH + solde -${r.usedSolde} DH)`;
+      } else {
+        label += ` (payé ${r.cashPaid} DH)`;
+      }
+
+      let deltaParts = [];
+      if (r.usedSolde > 0) deltaParts.push(`-${r.usedSolde} DH solde`);
+      if (r.earnedBonus > 0) deltaParts.push(`+${r.earnedBonus} DH bonus`);
+      if (!deltaParts.length) deltaParts.push(`Cumul ${r.finalCumul}/${r.step} DH`);
+
+      c.history.push({
+        label,
+        delta: deltaParts.join(" | ")
+      });
+
+      const returnScan = activeTxReturnToScan;
+      const cid = c.id;
+      closeTxModal();
+      if (returnScan) {
+        renderScannedClientCard(cid);
+      }
+      await syncNow(true);
+      if (returnScan) {
+        renderScannedClientCard(cid);
+      }
+    }
+    /* ================================================================================= */
 
     /* ==================== QR SCANNER ADMIN ==================== */
     function openQrScannerModal() {
@@ -690,12 +994,12 @@
       const c = state.clients.find(x => x.id === clientId);
       if (!c) return;
       const detailsBox = document.getElementById("scannedClientDetails");
-      const target = state.settings.targetAmount || 150;
-      const rewardMax = state.settings.rewardMax || 30;
-      const isReady = !c.blocked && c.spent >= target;
-      const pct = Math.min(100, Math.round((c.spent / target) * 100));
-      const reste = Math.max(0, +(target - c.spent).toFixed(2));
-      const overflow = Math.max(0, +(c.spent - target).toFixed(2));
+      const step = getStepAmount();
+      const bonus = getStepBonus();
+      const solde = getClientSolde(c);
+      const cumul = getClientCumul(c);
+      const pct = Math.min(100, Math.round((cumul / step) * 100));
+      const reste = round2(Math.max(0, step - cumul));
       const hist = (c.history || []).slice().reverse();
 
       detailsBox.innerHTML = `
@@ -706,47 +1010,40 @@
               <h4 class="fw-bold text-white mb-1">${escapeHtml(c.name)}</h4>
               <span class="code-pill">${escapeHtml(c.code)}</span>
             </div>
-            <span class="badge ${c.blocked ? "text-bg-danger" : isReady ? "text-bg-success" : "text-bg-warning"} fs-6">
-              ${c.blocked ? "Bloqué" : `${c.spent} / ${target} DH`}
+            <span class="badge ${c.blocked ? "text-bg-danger" : solde > 0 ? "text-bg-success" : "text-bg-secondary"} fs-6">
+              ${c.blocked ? "Bloqué" : `Solde : ${solde} DH`}
             </span>
           </div>
 
           <div class="row g-2 mb-3">
             <div class="col-6">
               <div class="p-2 rounded-3" style="background:#141417; border:1px solid #27272a;">
-                <div class="scan-detail-label">Téléphone</div>
-                <div class="fw-semibold text-white small">${escapeHtml(c.phone || "-")}</div>
+                <div class="scan-detail-label">Solde Fidélité</div>
+                <div class="fw-bold text-success fs-5">${solde} DH</div>
               </div>
             </div>
             <div class="col-6">
               <div class="p-2 rounded-3" style="background:#141417; border:1px solid #27272a;">
-                <div class="scan-detail-label">Consommations gratuites</div>
-                <div class="fw-semibold text-white small">${c.freeUsed || 0} utilisée(s)</div>
+                <div class="scan-detail-label">Cumul vers +${bonus} DH</div>
+                <div class="fw-bold text-warning fs-5">${cumul} / ${step} DH</div>
               </div>
             </div>
           </div>
 
           ${c.blocked
             ? `<div class="alert alert-danger py-2 small fw-semibold">Ce client est actuellement bloqué.</div>`
-            : isReady
-              ? `<div class="alert alert-success py-2 small fw-bold"><i class="fa-solid fa-gift me-1"></i> Consommation GRATUITE disponible (max ${rewardMax} DH) !${overflow > 0 ? ` (+${overflow} DH reportés)` : ""}</div>`
-              : `<div class="small text-secondary mb-1">Reste <strong class="text-white">${reste} DH</strong> pour la consommation gratuite (max ${rewardMax} DH).</div>`
+            : `<div class="small text-secondary mb-1">Encore <strong class="text-white">${reste} DH</strong> de consommation pour gagner <strong class="text-success">+${bonus} DH</strong> de solde fidélité.</div>`
           }
 
           <div class="progress mb-3" style="background:#27272a;">
-            <div class="progress-bar ${c.blocked ? "bg-danger" : isReady ? "bg-success" : "bg-primary"}" style="width:${pct}%"></div>
+            <div class="progress-bar ${c.blocked ? "bg-danger" : "bg-warning"}" style="width:${pct}%"></div>
           </div>
 
           <!-- Actions rapides directement depuis le scan -->
           <div class="d-grid gap-2 mb-3">
-            <button class="btn btn-primary py-2 fw-semibold" onclick="quickAddAmountFromScan(${c.id})" ${c.blocked ? "disabled" : ""}>
-              <i class="fa-solid fa-plus me-1"></i> Ajouter un montant (DH)
+            <button class="btn btn-primary py-2 fw-semibold" onclick="openTxModal(${c.id}, true)" ${c.blocked ? "disabled" : ""}>
+              <i class="fa-solid fa-cash-register me-1"></i> Encaisser / Utiliser Solde
             </button>
-            ${isReady ? `
-              <button class="btn btn-success py-2 fw-semibold" onclick="quickResetFromScan(${c.id})">
-                <i class="fa-solid fa-rotate-left me-1"></i> Valider consommation gratuite & Reset${overflow > 0 ? ` (+${overflow} DH)` : ""}
-              </button>
-            ` : ""}
             <div class="d-flex gap-2">
               <button class="btn btn-outline-light flex-fill btn-sm py-2" onclick="closeQrScannerModal(); openClientModal(${c.id});">
                 <i class="fa-solid fa-pen me-1"></i> Modifier
@@ -769,59 +1066,13 @@
         </div>
       `;
     }
-
-    async function quickAddAmountFromScan(id) {
-      const c = state.clients.find(x => x.id === id);
-      if (!c) return;
-      const { value } = await Swal.fire({
-        title: `+ Montant (DH) : ${c.name}`,
-        input: "number",
-        inputLabel: "Montant (DH)",
-        inputValue: 15,
-        showCancelButton: true,
-        confirmButtonText: "Ajouter",
-        target: "#qrScannerModal"
-      });
-      const delta = parseFloat(value);
-      if (isNaN(delta) || delta <= 0) return;
-      c.spent = +(c.spent + delta).toFixed(2);
-      c.history = c.history || [];
-      c.history.push({ label: "Consommation Café", delta: `+${delta} DH` });
-      renderScannedClientCard(id);
-      await syncNow(true);
-      renderScannedClientCard(id);
-    }
-
-    async function quickResetFromScan(id) {
-      const c = state.clients.find(x => x.id === id);
-      if (!c) return;
-      const target = state.settings.targetAmount;
-      const overflow = Math.max(0, +(c.spent - target).toFixed(2));
-      const res = await Swal.fire({
-        title: "Valider & réinitialiser ?",
-        icon: "question",
-        showCancelButton: true,
-        confirmButtonText: "Oui, reset",
-        confirmButtonColor: "#15803d",
-        target: "#qrScannerModal"
-      });
-      if (!res.isConfirmed) return;
-      c.spent = overflow;
-      c.freeUsed = (c.freeUsed || 0) + 1;
-      c.history = overflow > 0
-        ? [{ label: "Report dépassement (cycle précédent)", delta: `+${overflow} DH` }]
-        : [{ label: "Nouveau cycle (après consommation gratuite)", delta: "0 DH" }];
-      renderScannedClientCard(id);
-      await syncNow(true);
-      renderScannedClientCard(id);
-    }
     /* ========================================================= */
 
     async function saveSettings() {
       state.settings = {
         name: document.getElementById("cfgName").value.trim() || "Fidélité Café",
-        targetAmount: Math.max(10, parseFloat(document.getElementById("cfgTarget").value || "150") || 150),
-        rewardMax: Math.max(5, parseFloat(document.getElementById("cfgRewardMax").value || "30") || 30),
+        targetAmount: Math.max(5, parseFloat(document.getElementById("cfgTarget").value || "50") || 50),
+        rewardMax: Math.max(1, parseFloat(document.getElementById("cfgRewardMax").value || "5") || 5),
         accent: document.getElementById("cfgColor").value || "#d97706",
         density: document.getElementById("cfgDensity").value
       };
@@ -903,7 +1154,8 @@
       document.getElementById("mName").value = existing?.name || "";
       document.getElementById("mPhone").value = existing?.phone || "";
       document.getElementById("mCode").value = existing?.code || generateCode();
-      document.getElementById("mSpent").value = existing ? existing.spent : 0;
+      document.getElementById("mSpent").value = existing ? getClientCumul(existing) : 0;
+      document.getElementById("mSolde").value = existing ? getClientSolde(existing) : 0;
       document.getElementById("clientFullscreenModal").classList.add("open");
       document.body.style.overflow = "hidden";
     }
@@ -917,48 +1169,62 @@
       const name = document.getElementById("mName").value.trim();
       const phone = document.getElementById("mPhone").value.trim();
       const code = (document.getElementById("mCode").value || "").trim().toUpperCase();
-      const spent = Math.max(0, parseFloat(document.getElementById("mSpent").value || "0") || 0);
+      const step = getStepAmount();
+      const bonus = getStepBonus();
+      let spent = round2(Math.max(0, parseFloat(document.getElementById("mSpent").value || "0") || 0));
+      let solde = round2(Math.max(0, parseFloat(document.getElementById("mSolde").value || "0") || 0));
+
       if (!name) return Swal.fire({ icon: "warning", title: "Nom obligatoire", target: "#clientFullscreenModal" });
       if (normalizePhone(phone).length < 8) return Swal.fire({ icon: "warning", title: "Téléphone obligatoire", target: "#clientFullscreenModal" });
       if (!code) return Swal.fire({ icon: "warning", title: "Code obligatoire", target: "#clientFullscreenModal" });
       if (state.clients.some(x => x.id !== editingClientId && (x.code || "").toUpperCase() === code)) return Swal.fire({ icon: "warning", title: "Code déjà utilisé", target: "#clientFullscreenModal" });
 
+      // Convertir automatiquement tout dépassement de palier (ex: 50 DH -> +5 DH solde)
+      const extraPaliers = Math.floor((spent + 1e-9) / step);
+      if (extraPaliers > 0) {
+        solde = round2(solde + extraPaliers * bonus);
+        spent = round2(spent - extraPaliers * step);
+      }
+
       if (editingClientId) {
         const ex = state.clients.find(c => c.id === editingClientId);
         if (ex) {
-          const diff = spent - ex.spent;
-          ex.name = name; ex.phone = phone; ex.code = code; ex.spent = spent;
-          if (diff !== 0) { ex.history = ex.history || []; ex.history.push({ label: "Ajustement", delta: `${diff > 0 ? "+" : ""}${diff} DH` }); }
+          const prevCumul = getClientCumul(ex);
+          const prevSolde = getClientSolde(ex);
+          ex.name = name;
+          ex.phone = phone;
+          ex.code = code;
+          ex.spent = spent;
+          ex.solde = solde;
+          if (spent !== prevCumul || solde !== prevSolde) {
+            ex.history = ex.history || [];
+            ex.history.push({
+              label: "Ajustement manuel",
+              delta: `Solde ${solde} DH | Cumul ${spent}/${step} DH`
+            });
+          }
         }
       } else {
-        state.clients.unshift({ id: Date.now(), name, phone, code, spent, blocked: false, freeUsed: 0, history: spent ? [{ label: "Cumul initial", delta: `+${spent} DH` }] : [] });
+        const initHist = [];
+        if (solde > 0 || spent > 0) {
+          initHist.push({
+            label: "Initialisation compte",
+            delta: `Solde ${solde} DH | Cumul ${spent}/${step} DH`
+          });
+        }
+        state.clients.unshift({
+          id: Date.now(),
+          name,
+          phone,
+          code,
+          spent,
+          solde,
+          blocked: false,
+          freeUsed: 0,
+          history: initHist
+        });
       }
       closeClientModal();
-      await syncNow(true);
-    }
-
-    async function addAmount(id) {
-      const c = state.clients.find(x => x.id === id);
-      if (!c) return;
-      const { value } = await Swal.fire({ title: `+ Montant (DH) : ${c.name}`, input: "number", inputLabel: "Montant (DH)", inputValue: 15, showCancelButton: true, confirmButtonText: "Ajouter" });
-      const delta = parseFloat(value);
-      if (isNaN(delta) || delta <= 0) return;
-      c.spent = +(c.spent + delta).toFixed(2);
-      c.history = c.history || [];
-      c.history.push({ label: "Consommation Café", delta: `+${delta} DH` });
-      await syncNow(true);
-    }
-
-    async function resetCounter(id) {
-      const c = state.clients.find(x => x.id === id);
-      if (!c) return;
-      const target = state.settings.targetAmount;
-      const overflow = Math.max(0, +(c.spent - target).toFixed(2));
-      const res = await Swal.fire({ title: "Valider & réinitialiser ?", icon: "question", showCancelButton: true, confirmButtonText: "Oui, reset", confirmButtonColor: "#15803d" });
-      if (!res.isConfirmed) return;
-      c.spent = overflow;
-      c.freeUsed = (c.freeUsed || 0) + 1;
-      c.history = overflow > 0 ? [{ label: "Report dépassement (cycle précédent)", delta: `+${overflow} DH` }] : [{ label: "Nouveau cycle (après consommation gratuite)", delta: "0 DH" }];
       await syncNow(true);
     }
 
@@ -983,46 +1249,61 @@
       let p = (c?.phone || "").replace(/\D/g, "");
       if (!p) return;
       if (p.startsWith("0")) p = "212" + p.slice(1);
-      const target = state.settings.targetAmount || 150;
-      const rewardMax = state.settings.rewardMax || 30;
-      const overflow = Math.max(0, +(c.spent - target).toFixed(2));
-      const msg = `Salam ${c.name} 👋,\nCumul: *${c.spent}/${target} DH*\nCode accès: *${c.code}*${c.spent >= target ? `\n*Consommation GRATUITE (dans la limite de ${rewardMax} DH) !*${overflow > 0 ? ` (+${overflow} DH reportés)` : ""}` : ""}`;
+      const step = getStepAmount();
+      const bonus = getStepBonus();
+      const solde = getClientSolde(c);
+      const cumul = getClientCumul(c);
+      const reste = round2(Math.max(0, step - cumul));
+      const msg = `Salam ${c.name} 👋,\nSolde Fidélité disponible : *${solde} DH*\nCumul en cours : *${cumul}/${step} DH* (encore ${reste} DH pour +${bonus} DH)\nCode accès : *${c.code}*`;
       window.open(`https://wa.me/${p}?text=${encodeURIComponent(msg)}`, "_blank");
     }
 
     function renderClients() {
-      const target = state.settings.targetAmount;
+      const step = getStepAmount();
+      const bonus = getStepBonus();
       const q = (document.getElementById("searchInput").value || "").toLowerCase();
       const status = document.getElementById("filterStatus").value;
       const filtered = state.clients.filter(c => {
         const matchQ = c.name.toLowerCase().includes(q) || (c.phone || "").toLowerCase().includes(q) || (c.code || "").toLowerCase().includes(q);
         if (!matchQ) return false;
-        if (status === "ready") return !c.blocked && c.spent >= target;
+        if (status === "has_solde") return !c.blocked && getClientSolde(c) > 0;
         if (status === "blocked") return Boolean(c.blocked);
         if (status === "active") return !c.blocked;
         return true;
       });
+      const totalSoldeAll = round2(state.clients.filter(c => !c.blocked).reduce((acc, c) => acc + getClientSolde(c), 0));
       document.getElementById("statsTotal").textContent = `${state.clients.length} client(s)`;
-      document.getElementById("statsReady").textContent = `${state.clients.filter(c => !c.blocked && c.spent >= target).length} gratuite(s)`;
+      document.getElementById("statsReady").textContent = `${totalSoldeAll} DH solde fidélité actif`;
       const el = document.getElementById("clientsList");
       if (!filtered.length) return (el.innerHTML = '<div class="text-center text-muted py-5">Aucun client.</div>');
       el.innerHTML = filtered.map(c => {
-        const isReady = !c.blocked && c.spent >= target;
-        const pct = Math.min(100, Math.round((c.spent / target) * 100));
-        const overflow = Math.max(0, +(c.spent - target).toFixed(2));
-        return `<div class="col-12 col-md-6"><div class="card card-soft p-3 ${c.blocked ? "blocked-card" : isReady ? "reward-ready" : ""}">
+        const solde = getClientSolde(c);
+        const cumul = getClientCumul(c);
+        const hasSolde = !c.blocked && solde > 0;
+        const pct = Math.min(100, Math.round((cumul / step) * 100));
+        return `<div class="col-12 col-md-6"><div class="card card-soft p-3 ${c.blocked ? "blocked-card" : hasSolde ? "solde-ready" : ""}">
           <div class="d-flex justify-content-between align-items-start mb-2">
-            <div><div class="fw-bold">${escapeHtml(c.name)}</div><div class="small text-muted">${escapeHtml(c.phone || "")}</div><span class="code-pill d-inline-block mt-1">${escapeHtml(c.code)}</span></div>
-            <span class="badge ${c.blocked ? "text-bg-secondary" : isReady ? "text-bg-success" : "text-bg-warning"} fs-6">${c.spent} DH</span>
+            <div>
+              <div class="fw-bold">${escapeHtml(c.name)}</div>
+              <div class="small text-muted">${escapeHtml(c.phone || "")}</div>
+              <span class="code-pill d-inline-block mt-1">${escapeHtml(c.code)}</span>
+            </div>
+            <div class="text-end">
+              <span class="badge ${c.blocked ? "text-bg-secondary" : hasSolde ? "text-bg-success" : "text-bg-dark"} fs-6">
+                Solde : ${solde} DH
+              </span>
+              <div class="small text-muted mt-1 fw-semibold">Cumul : ${cumul}/${step} DH (+${bonus} DH)</div>
+            </div>
           </div>
-          <div class="progress mb-3"><div class="progress-bar ${c.blocked ? "bg-secondary" : isReady ? "bg-success" : "bg-warning"}" style="width:${pct}%"></div></div>
+          <div class="progress mb-3"><div class="progress-bar ${c.blocked ? "bg-secondary" : "bg-warning"}" style="width:${pct}%"></div></div>
           <div class="d-flex flex-wrap gap-1">
-            <button class="btn btn-sm btn-dark flex-fill" onclick="addAmount(${c.id})" ${c.blocked ? "disabled" : ""}><i class="fa-solid fa-plus"></i> DH</button>
-            ${isReady ? `<button class="btn btn-sm btn-success flex-fill fw-semibold" onclick="resetCounter(${c.id})" title="Consommation gratuite max ${state.settings.rewardMax || 30} DH"><i class="fa-solid fa-gift me-1"></i>Gratuit (${state.settings.rewardMax || 30} DH) & Reset${overflow > 0 ? ` (+${overflow})` : ""}</button>` : ""}
-            <button class="btn btn-sm btn-outline-primary" onclick="openClientModal(${c.id})"><i class="fa-solid fa-pen"></i></button>
-            <button class="btn btn-sm btn-outline-warning" onclick="toggleBlock(${c.id})"><i class="fa-solid fa-ban"></i></button>
-            <button class="btn btn-sm btn-outline-success" onclick="sendWhatsApp(${c.id})"><i class="fa-brands fa-whatsapp"></i></button>
-            <button class="btn btn-sm btn-outline-danger" onclick="deleteClient(${c.id})"><i class="fa-solid fa-trash"></i></button>
+            <button class="btn btn-sm btn-dark flex-fill fw-semibold" onclick="openTxModal(${c.id}, false)" ${c.blocked ? "disabled" : ""}>
+              <i class="fa-solid fa-cash-register me-1"></i> Encaisser / Solde
+            </button>
+            <button class="btn btn-sm btn-outline-primary" onclick="openClientModal(${c.id})" title="Modifier"><i class="fa-solid fa-pen"></i></button>
+            <button class="btn btn-sm btn-outline-warning" onclick="toggleBlock(${c.id})" title="Bloquer/Débloquer"><i class="fa-solid fa-ban"></i></button>
+            <button class="btn btn-sm btn-outline-success" onclick="sendWhatsApp(${c.id})" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteClient(${c.id})" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
           </div>
         </div></div>`;
       }).join("");
@@ -1055,9 +1336,9 @@
         const d = await res.json();
         if (d?.ok && d.settings) {
           state.settings = { ...state.settings, ...d.settings };
-          if (!d.settings.rewardMax) state.settings.rewardMax = 30;
+          if (!d.settings.targetAmount || d.settings.targetAmount === 150 || d.settings.targetAmount === 300) state.settings.targetAmount = 50;
+          if (!d.settings.rewardMax || d.settings.rewardMax === 30) state.settings.rewardMax = 5;
           if (state.settings.name === "Fidélité Salon") state.settings.name = "Fidélité Café";
-          if (state.settings.targetAmount === 300) state.settings.targetAmount = 150;
         }
       } catch (_) {}
       applySettingsUI();
