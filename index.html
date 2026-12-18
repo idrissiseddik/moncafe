@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Fidélité Café</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root { --accent: #d97706; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { background: #f4f5f7; padding-bottom: 132px; overflow-x: hidden; }
+    .app-header { position: sticky; top: 0; z-index: 1000; background: #18181b; color: #fff; }
+    .accent-text { color: var(--accent) !important; }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-accent:hover { filter: brightness(0.94); color: #fff; }
+    .card-soft { border: 0; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,.06); }
+    .reward-ready {
+      border: 2px solid #15803d !important;
+      background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 100%) !important;
+    }
+    .blocked-card { opacity: 0.75; border: 2px dashed #dc3545 !important; background: #fff5f5 !important; }
+    .progress { height: 10px; border-radius: 999px; background: rgba(0,0,0,.1); }
+    .code-pill { font-family: monospace; letter-spacing: 1px; background: #eef2ff; color: #1e3a8a; padding: 3px 9px; border-radius: 999px; font-weight: 700; }
+    .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #e5e7eb; z-index: 1000; }
+    .compact-grid .card-soft { padding: 12px !important; border-radius: 12px; }
+
+    .dev-footer {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 1050;
+      background: #18181b; color: #e4e4e7;
+      border-top: 1px solid rgba(255,255,255,.12);
+      padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px;
+    }
+    body.admin-open { padding-bottom: 150px; }
+    body.admin-open .bottom-bar { bottom: calc(40px + env(safe-area-inset-bottom)); }
+    .dev-contact-btn {
+      width: 30px; height: 30px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--accent); color: #fff; border: 0;
+    }
+
+    /* Modale plein écran (fond noir + labels bleus) */
+    .fs-modal-backdrop {
+      position: fixed; inset: 0; z-index: 2000; background: #000000;
+      display: none; flex-direction: column; height: 100dvh; width: 100vw; overflow: hidden;
+    }
+    .fs-modal-backdrop.open { display: flex; }
+    .fs-modal-header {
+      background: #000000; color: #fff; padding: 14px 16px;
+      border-bottom: 1px solid #27272a;
+      display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    }
+    .fs-modal-body {
+      flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 16px; padding-bottom: 32px;
+      background: #000000;
+    }
+    .fs-modal-body .card-soft {
+      background: #0a0a0c;
+      border: 1px solid #27272a;
+      color: #f4f4f5;
+    }
+    .fs-modal-body .form-label {
+      color: #3b82f6 !important;
+    }
+    .fs-modal-body .form-control {
+      background: #141417;
+      border-color: #27272a;
+      color: #ffffff;
+    }
+    .fs-modal-body .form-control:focus {
+      background: #18181b;
+      border-color: #3b82f6;
+      color: #ffffff;
+      box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.25);
+    }
+    .fs-modal-body .form-control::placeholder {
+      color: #71717a;
+    }
+    .fs-modal-footer {
+      background: #000000; border-top: 1px solid #27272a;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      display: flex; gap: 10px; flex-shrink: 0;
+    }
+    .fs-field { width: 100%; min-width: 0; }
+
+    /* QR Code container & Scanner */
+    .qr-box-wrapper {
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,.08);
+    }
+    #qrReaderContainer {
+      width: 100%;
+      max-width: 420px;
+      margin: 0 auto;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid #3b82f6;
+      background: #0a0a0c;
+    }
+    #qrReaderContainer video {
+      border-radius: 12px;
+    }
+    .scan-detail-label {
+      color: #3b82f6;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    /* SweetAlert2 Modals (fond noir + labels/titres bleus) */
+    .swal2-popup {
+      background: #000000 !important;
+      color: #f4f4f5 !important;
+      border: 1px solid #27272a !important;
+      border-radius: 16px !important;
+    }
+    .swal2-title,
+    .swal2-html-container label,
+    .swal2-input-label {
+      color: #3b82f6 !important;
+    }
+    .swal2-html-container {
+      color: #d4d4d8 !important;
+    }
+    .swal2-input {
+      background: #141417 !important;
+      border: 1px solid #27272a !important;
+      color: #ffffff !important;
+    }
+    .swal2-input:focus {
+      border-color: #3b82f6 !important;
+      box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.25) !important;
+    }
+    .swal2-input::placeholder {
+      color: #71717a !important;
+    }
+  </style>
+</head>
+<body>
+
+  <section id="authScreen" class="container py-5" style="max-width: 460px;">
+    <div class="card card-soft p-4">
+      <div class="text-center mb-4">
+        <div class="fs-2 mb-1"><i class="fa-solid fa-mug-hot accent-text"></i></div>
+        <h4 id="authSalonTitle" class="fw-bold mb-1">Fidélité Café</h4>
+        <div class="text-muted small">Accès sécurisé</div>
+      </div>
+
+      <ul class="nav nav-pills nav-fill mb-3" role="tablist">
+        <li class="nav-item">
+          <button class="nav-link active fw-semibold" data-bs-toggle="pill" data-bs-target="#tabAdminLogin" type="button">
+            <i class="fa-solid fa-lock me-1"></i> Panel Café
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#tabClientLogin" type="button">
+            <i class="fa-solid fa-key me-1"></i> Profil Client
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="tabAdminLogin">
+          <label class="form-label small fw-semibold">Mot de passe Café</label>
+          <div class="input-group mb-3">
+            <input id="adminPassInput" type="password" class="form-control" placeholder="Entrer le mot de passe..." onkeydown="if(event.key==='Enter') loginAdmin()" />
+            <button class="btn btn-outline-secondary" type="button" onclick="togglePassVisibility()"><i class="fa-solid fa-eye"></i></button>
+          </div>
+          <button class="btn btn-dark w-100 py-2 fw-semibold" onclick="loginAdmin()">
+            <i class="fa-solid fa-right-to-bracket me-1"></i> Ouvrir le Panel
+          </button>
+        </div>
+
+        <div class="tab-pane fade" id="tabClientLogin">
+          <label class="form-label small fw-semibold">Numéro de téléphone *</label>
+          <input id="startClientPhone" type="tel" inputmode="tel" class="form-control mb-2" placeholder="Ex: 0612345678" onkeydown="if(event.key==='Enter') loginClient()" />
+          <label class="form-label small fw-semibold">Code accès privé *</label>
+          <div class="input-group mb-3">
+            <input id="startClientCode" class="form-control text-uppercase" placeholder="Ex: CAF-4829" onkeydown="if(event.key==='Enter') loginClient()" />
+            <button class="btn btn-accent fw-semibold" onclick="loginClient()">Voir</button>
+          </div>
+          <div class="form-text">Téléphone + code accès requis pour voir votre profil.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="appShell" class="d-none">
+    <header class="app-header p-3 d-flex justify-content-between align-items-center shadow-sm">
+      <div class="fw-semibold fs-6">
+        <i class="fa-solid fa-mug-hot me-2 accent-text"></i>
+        <span id="headerSalonTitle">Fidélité Café</span>
+      </div>
+      <div class="d-flex gap-2">
+        <button id="btnScanHeader" class="btn btn-sm btn-primary d-none fw-semibold" onclick="openQrScannerModal()" title="Scanner QR Client">
+          <i class="fa-solid fa-qrcode me-1"></i> Scanner
+        </button>
+        <button id="btnSyncNow" class="btn btn-sm btn-outline-light d-none" onclick="syncNow(true)" title="Synchroniser"><i class="fa-solid fa-rotate"></i></button>
+        <button class="btn btn-sm btn-outline-warning" onclick="lockApp()" title="Verrouiller"><i class="fa-solid fa-lock"></i></button>
+      </div>
+    </header>
+
+    <main id="adminView" class="container py-3 d-none">
+      <ul class="nav nav-tabs mb-3 flex-nowrap overflow-auto">
+        <li class="nav-item"><button class="nav-link active fw-semibold" data-bs-toggle="tab" data-bs-target="#paneClients" type="button"><i class="fa-solid fa-users me-1"></i> Clients</button></li>
+        <li class="nav-item"><button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#paneLayout" type="button"><i class="fa-solid fa-sliders me-1"></i> Mise en page</button></li>
+        <li class="nav-item"><button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#panePasswords" type="button"><i class="fa-solid fa-shield-halved me-1"></i> Mots de passe</button></li>
+      </ul>
+
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="paneClients">
+          <div class="row g-2 mb-3">
+            <div class="col-8">
+              <div class="input-group shadow-sm">
+                <span class="input-group-text bg-white border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                <input id="searchInput" class="form-control border-start-0" placeholder="Filtrer nom, tél, code..." oninput="renderClients()" />
+              </div>
+            </div>
+            <div class="col-4">
+              <select id="filterStatus" class="form-select shadow-sm" onchange="renderClients()">
+                <option value="all">Tous</option>
+                <option value="ready">Gratuit prêt</option>
+                <option value="active">Actifs</option>
+                <option value="blocked">Bloqués</option>
+              </select>
+            </div>
+          </div>
+          <div class="d-flex justify-content-between small text-muted mb-2 px-1">
+            <span id="statsTotal">0 client(s)</span>
+            <span id="statsReady" class="text-success fw-semibold">0 gratuite(s)</span>
+          </div>
+          <div id="clientsList" class="row g-3"></div>
+        </div>
+
+        <div class="tab-pane fade" id="paneLayout">
+          <div class="card card-soft p-3 mb-3">
+            <h6 class="fw-bold mb-3">Paramètres & Apparence</h6>
+            <div class="mb-3"><label class="form-label small fw-semibold">Nom du café</label><input id="cfgName" class="form-control" /></div>
+            <div class="row g-2 mb-3">
+              <div class="col-4"><label class="form-label small fw-semibold">Seuil (DH)</label><input id="cfgTarget" type="number" class="form-control" min="10" step="5" /></div>
+              <div class="col-4"><label class="form-label small fw-semibold">Gratuité max (DH)</label><input id="cfgRewardMax" type="number" class="form-control" min="5" step="5" /></div>
+              <div class="col-4"><label class="form-label small fw-semibold">Couleur</label><input id="cfgColor" type="color" class="form-control form-control-color w-100" /></div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Style d'affichage</label>
+              <select id="cfgDensity" class="form-select">
+                <option value="comfort">Cartes confortables</option>
+                <option value="compact">Mode compact</option>
+              </select>
+            </div>
+            <button class="btn btn-dark w-100 fw-semibold" onclick="saveSettings()"><i class="fa-solid fa-check me-1"></i> Enregistrer</button>
+          </div>
+          <div class="card card-soft p-3">
+            <h6 class="fw-bold mb-2">Sauvegarde</h6>
+            <div class="d-flex gap-2">
+              <button class="btn btn-outline-dark flex-fill" onclick="exportBackup()"><i class="fa-solid fa-download me-1"></i> Export JSON</button>
+              <label class="btn btn-outline-secondary flex-fill mb-0"><i class="fa-solid fa-upload me-1"></i> Import JSON<input type="file" accept=".json" class="d-none" onchange="importBackup(event)" /></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-pane fade" id="panePasswords">
+          <div class="card card-soft p-3 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="fw-bold mb-0">Mots de passe d'accès Panel</h6>
+              <button class="btn btn-sm btn-accent fw-semibold" onclick="addPassword()"><i class="fa-solid fa-plus me-1"></i> Ajouter</button>
+            </div>
+            <div id="passwordsList" class="list-group list-group-flush"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <main id="clientOnlyView" class="container py-3 d-none">
+      <div class="card card-soft p-3 mb-3">
+        <div class="row g-2">
+          <div class="col-12 col-sm-5"><input id="clientViewPhone" type="tel" inputmode="tel" class="form-control" placeholder="Téléphone (ex: 0612345678)" /></div>
+          <div class="col-12 col-sm-7">
+            <div class="input-group">
+              <input id="clientViewCode" class="form-control text-uppercase" placeholder="Code accès (ex: CAF-4829)" />
+              <button class="btn btn-dark" onclick="fetchClientProfile(document.getElementById('clientViewPhone').value, document.getElementById('clientViewCode').value)">Actualiser</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="clientProfileContainer"></div>
+    </main>
+
+    <div id="adminBottomBar" class="bottom-bar p-2 shadow-lg d-none">
+      <div class="d-flex gap-2">
+        <button class="btn btn-dark flex-fill py-2 fw-semibold" onclick="openClientModal()"><i class="fa-solid fa-user-plus me-2"></i> Ajouter client</button>
+        <button class="btn btn-primary py-2 px-3 fw-semibold" onclick="openQrScannerModal()"><i class="fa-solid fa-qrcode me-1"></i> Scanner QR</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="dev-footer">
+    <div>Développé par <strong class="text-white">M.Seddik ELidrissi</strong></div>
+    <button type="button" class="dev-contact-btn" onclick="openContactModal()" aria-label="Contact"><i class="fa-solid fa-envelope"></i></button>
+  </footer>
+
+  <!-- Modale Ajout / Modification Client -->
+  <div id="clientFullscreenModal" class="fs-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="fs-modal-header">
+      <div class="fw-semibold" id="fsModalTitle"><i class="fa-solid fa-user-plus me-2 accent-text"></i>Nouveau client</div>
+      <button type="button" class="btn btn-sm btn-outline-light" onclick="closeClientModal()"><i class="fa-solid fa-xmark fs-6"></i></button>
+    </div>
+    <div class="fs-modal-body">
+      <div class="card card-soft p-3">
+        <div class="mb-3 fs-field"><label class="form-label fw-semibold small" for="mName">Nom complet *</label><input id="mName" type="text" class="form-control form-control-lg fs-field" /></div>
+        <div class="mb-3 fs-field"><label class="form-label fw-semibold small" for="mPhone">Téléphone / WhatsApp *</label><input id="mPhone" type="tel" class="form-control form-control-lg fs-field" placeholder="Ex: 0612345678" /></div>
+        <div class="mb-3 fs-field">
+          <label class="form-label fw-semibold small" for="mCode">Code accès privé *</label>
+          <div class="input-group fs-field">
+            <input id="mCode" type="text" class="form-control form-control-lg text-uppercase" />
+            <button type="button" class="btn btn-outline-light" onclick="fillGeneratedCode()"><i class="fa-solid fa-shuffle"></i></button>
+          </div>
+        </div>
+        <div class="mb-2 fs-field"><label class="form-label fw-semibold small" for="mSpent">Cumul actuel (DH)</label><input id="mSpent" type="number" min="0" step="1" inputmode="numeric" class="form-control form-control-lg fs-field" value="0" /></div>
+      </div>
+    </div>
+    <div class="fs-modal-footer">
+      <button type="button" class="btn btn-outline-light py-2 px-3 fw-semibold" onclick="closeClientModal()">Annuler</button>
+      <button type="button" class="btn btn-primary flex-fill py-2 fw-semibold" onclick="submitClientModal()"><i class="fa-solid fa-check me-1"></i> Enregistrer</button>
+    </div>
+  </div>
+
+  <!-- Modale Scanner QR & Détails Client (Admin) -->
+  <div id="qrScannerModal" class="fs-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="fs-modal-header">
+      <div class="fw-semibold"><i class="fa-solid fa-qrcode me-2 text-primary"></i>Scanner QR Client</div>
+      <button type="button" class="btn btn-sm btn-outline-light" onclick="closeQrScannerModal()"><i class="fa-solid fa-xmark fs-6"></i></button>
+    </div>
+    <div class="fs-modal-body">
+      <div id="scannerCameraSection" class="text-center mb-3">
+        <div id="qrReaderContainer"></div>
+        <div id="scannerStatusMsg" class="small text-secondary mt-2">Pointez la caméra vers le code QR du client...</div>
+        <div class="mt-3">
+          <label class="btn btn-sm btn-outline-primary mb-0">
+            <i class="fa-solid fa-image me-1"></i> Importer photo du QR
+            <input type="file" accept="image/*" class="d-none" onchange="scanQrFromImageFile(event)" />
+          </label>
+        </div>
+      </div>
+
+      <div id="scannedClientDetails" class="d-none"></div>
+    </div>
+    <div class="fs-modal-footer">
+      <button type="button" id="btnRestartScan" class="btn btn-outline-primary py-2 px-3 fw-semibold d-none" onclick="restartQrScanner()">
+        <i class="fa-solid fa-camera me-1"></i> Re-scanner
+      </button>
+      <button type="button" class="btn btn-outline-light flex-fill py-2 fw-semibold" onclick="closeQrScannerModal()">Fermer</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbyn-isy3Sbdy1FJb1-ZxIS31sqnj7wgJaM0E7Ky_-eWRxzWWF0ly_hmPq-k9I--Bx_KxA/exec";
+    const DEV_PHONE = "212608975435";
+
+    let state = { settings: { name: "Fidélité Café", targetAmount: 150, rewardMax: 30, accent: "#d97706", density: "comfort" }, passwords: [], clients: [] };
+    let session = { role: null, passwordHash: null, clientCode: null, clientPhone: null };
+    let editingClientId = null;
+    let html5QrScanner = null;
+    let isScannerRunning = false;
+
+    function openContactModal() {
+      const msg = encodeURIComponent("Salam M.Seddik, bghit ntwasl m3ak bkhosos application Fidélité Café.");
+      Swal.fire({
+        title: "Contacter M.Seddik ELidrissi",
+        html: `<div class="d-grid gap-2 mt-2">
+          <a href="tel:+${DEV_PHONE}" class="btn btn-secondary py-2 fw-semibold"><i class="fa-solid fa-phone me-2"></i> Appel direct</a>
+          <a href="sms:+${DEV_PHONE}?body=${msg}" class="btn btn-primary py-2 fw-semibold"><i class="fa-solid fa-comment-sms me-2"></i> Envoyer SMS</a>
+          <a href="https://wa.me/${DEV_PHONE}?text=${msg}" target="_blank" rel="noopener" class="btn btn-success py-2 fw-semibold"><i class="fa-brands fa-whatsapp me-2"></i> WhatsApp</a>
+        </div>`,
+        showConfirmButton: false, showCloseButton: true
+      });
+    }
+
+    function normalizePhone(raw) {
+      let d = String(raw || "").replace(/\D/g, "");
+      if (d.startsWith("212") && d.length === 12) d = "0" + d.slice(3);
+      return d;
+    }
+
+    async function sha256(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function applySettingsUI() {
+      if (!state.settings.targetAmount) state.settings.targetAmount = 150;
+      if (!state.settings.rewardMax) state.settings.rewardMax = 30;
+      document.documentElement.style.setProperty("--accent", state.settings.accent || "#d97706");
+      document.getElementById("authSalonTitle").textContent = state.settings.name;
+      document.getElementById("headerSalonTitle").textContent = state.settings.name;
+      document.getElementById("cfgName").value = state.settings.name;
+      document.getElementById("cfgTarget").value = state.settings.targetAmount;
+      document.getElementById("cfgRewardMax").value = state.settings.rewardMax;
+      document.getElementById("cfgColor").value = state.settings.accent;
+      document.getElementById("cfgDensity").value = state.settings.density;
+      document.getElementById("clientsList").classList.toggle("compact-grid", state.settings.density === "compact");
+    }
+
+    function togglePassVisibility() {
+      const inp = document.getElementById("adminPassInput");
+      inp.type = inp.type === "password" ? "text" : "password";
+    }
+
+    async function apiPost(payload) {
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        return await res.json();
+      } catch (e) {
+        return { ok: false, error: "NETWORK_ERROR" };
+      }
+    }
+
+    async function loginAdmin() {
+      const pass = document.getElementById("adminPassInput").value || "";
+      if (!pass) return Swal.fire({ icon: "warning", title: "Mot de passe requis" });
+      const hash = await sha256(pass);
+
+      Swal.fire({ title: "Connexion...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const data = await apiPost({ action: "adminLogin", passwordHash: hash });
+      Swal.close();
+
+      if (!data || !data.ok) return Swal.fire({ icon: "error", title: "Accès refusé" });
+      state = { ...state, ...data.snapshot };
+      document.getElementById("adminPassInput").value = "";
+      session = { role: "admin", passwordHash: hash, clientCode: null, clientPhone: null };
+      showApp();
+    }
+
+    async function syncNow(showToast = false) {
+      if (session.role !== "admin") return;
+      if (showToast) Swal.fire({ title: "Synchronisation...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const data = await apiPost({ action: "syncAll", passwordHash: session.passwordHash, snapshot: state });
+      if (showToast) Swal.close();
+      if (!data || !data.ok) return Swal.fire({ icon: "error", title: "Erreur de synchronisation" });
+      state = { ...state, ...data.snapshot };
+      applySettingsUI();
+      renderClients();
+      renderPasswords();
+      if (showToast) Swal.fire({ icon: "success", title: "Synchronisé", timer: 900, showConfirmButton: false });
+    }
+
+    async function loginClient() {
+      const phone = document.getElementById("startClientPhone").value || "";
+      const code = document.getElementById("startClientCode").value || "";
+      if (!normalizePhone(phone) || !code.trim()) return Swal.fire({ icon: "warning", title: "Téléphone et code requis" });
+      session = { role: "client", passwordHash: null, clientCode: code.trim().toUpperCase(), clientPhone: phone.trim() };
+      showApp();
+      await fetchClientProfile(phone, code);
+    }
+
+    async function fetchClientProfile(phoneRaw, codeRaw) {
+      const phone = normalizePhone(phoneRaw);
+      const code = String(codeRaw || "").trim().toUpperCase();
+      const box = document.getElementById("clientProfileContainer");
+      box.innerHTML = '<div class="text-center text-muted py-4">Chargement...</div>';
+
+      let data = null;
+      try {
+        const url = `${API_URL}?action=clientProfile&phone=${encodeURIComponent(phone)}&code=${encodeURIComponent(code)}`;
+        const res = await fetch(url);
+        data = await res.json();
+      } catch (e) {
+        box.innerHTML = `<div class="alert alert-warning">Impossible de contacter le serveur pour le moment. Vérifiez votre connexion.</div>`;
+        return;
+      }
+
+      if (!data || !data.ok) {
+        const msg = data?.error === "BLOCKED" ? "Ce compte est bloqué." : "Téléphone ou code accès incorrect.";
+        box.innerHTML = `<div class="alert alert-danger">${escapeHtml(msg)}</div>`;
+        return;
+      }
+
+      state.settings = data.settings || state.settings;
+      applySettingsUI();
+      const c = data.client;
+      const target = state.settings.targetAmount || 150;
+      const rewardMax = state.settings.rewardMax || 30;
+      const isReady = c.spent >= target;
+      const pct = Math.min(100, Math.round((c.spent / target) * 100));
+      const reste = Math.max(0, +(target - c.spent).toFixed(2));
+      const overflow = Math.max(0, +(c.spent - target).toFixed(2));
+      const hist = (c.history || []).slice().reverse();
+      const normalizedClientPhone = normalizePhone(c.phone || phone);
+
+      box.innerHTML = `
+        <div class="card card-soft p-4 ${isReady ? "reward-ready" : ""}">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <h5 class="fw-bold mb-1">${escapeHtml(c.name)}</h5>
+              <div class="small text-muted mb-1"><i class="fa-solid fa-phone fa-xs me-1"></i>${escapeHtml(c.phone)}</div>
+              <span class="code-pill">${escapeHtml(c.code)}</span>
+            </div>
+            <span class="badge ${isReady ? "text-bg-success" : "text-bg-warning"} fs-6">${c.spent} DH</span>
+          </div>
+          ${isReady
+            ? `<div class="alert alert-success py-2 small fw-bold mt-2 border-success"><i class="fa-solid fa-gift me-1"></i> Mabrouk ! Consommation GRATUITE (dans la limite de ${rewardMax} DH).${overflow > 0 ? ` (+${overflow} DH reportés)` : ""}</div>`
+            : `<div class="text-muted small mt-2 mb-1">Baqi lik <b>${reste} DH</b> sur ${target} DH pour une consommation gratuite (max ${rewardMax} DH).</div>`
+          }
+          <div class="progress mb-3"><div class="progress-bar ${isReady ? "bg-success" : "bg-warning"}" style="width:${pct}%"></div></div>
+
+          <!-- QR Code généré à partir du numéro du client -->
+          <div class="text-center my-3 p-3 rounded-4" style="background: rgba(255,255,255,0.75); border: 1px dashed rgba(0,0,0,0.15);">
+            <div class="small fw-bold mb-2 text-dark"><i class="fa-solid fa-qrcode me-1 accent-text"></i> Mon Pass QR Café</div>
+            <div id="clientQrCodeBox" class="qr-box-wrapper"></div>
+            <div class="small text-muted mt-2">Présentez ce QR code au café pour scanner votre compte (${escapeHtml(normalizedClientPhone)})</div>
+          </div>
+
+          <div class="small fw-semibold mb-2">Historique (cycle actuel)</div>
+          ${hist.length ? `<ul class="list-group list-group-flush small">${hist.slice(0, 6).map(h => `<li class="list-group-item px-0 d-flex justify-content-between bg-transparent"><span>${escapeHtml(h.label)}</span><span class="fw-semibold">${escapeHtml(h.delta)}</span></li>`).join("")}</ul>` : '<div class="text-muted small">Aucune opération.</div>'}
+        </div>
+      `;
+
+      const qrEl = document.getElementById("clientQrCodeBox");
+      if (qrEl && typeof QRCode !== "undefined") {
+        qrEl.innerHTML = "";
+        new QRCode(qrEl, {
+          text: normalizedClientPhone,
+          width: 170,
+          height: 170,
+          colorDark: "#000000",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+    }
+
+    function lockApp() {
+      closeQrScannerModal();
+      session = { role: null, passwordHash: null, clientCode: null, clientPhone: null };
+      document.body.classList.remove("admin-open");
+      document.getElementById("btnSyncNow").classList.add("d-none");
+      document.getElementById("btnScanHeader").classList.add("d-none");
+      document.getElementById("appShell").classList.add("d-none");
+      document.getElementById("authScreen").classList.remove("d-none");
+    }
+
+    function showApp() {
+      document.getElementById("authScreen").classList.add("d-none");
+      document.getElementById("appShell").classList.remove("d-none");
+      const isAdmin = session.role === "admin";
+      document.body.classList.toggle("admin-open", isAdmin);
+      document.getElementById("btnSyncNow").classList.toggle("d-none", !isAdmin);
+      document.getElementById("btnScanHeader").classList.toggle("d-none", !isAdmin);
+      document.getElementById("adminView").classList.toggle("d-none", !isAdmin);
+      document.getElementById("adminBottomBar").classList.toggle("d-none", !isAdmin);
+      document.getElementById("clientOnlyView").classList.toggle("d-none", isAdmin);
+
+      applySettingsUI();
+      if (isAdmin) {
+        renderClients();
+        renderPasswords();
+      } else {
+        document.getElementById("clientViewPhone").value = session.clientPhone || "";
+        document.getElementById("clientViewCode").value = session.clientCode || "";
+      }
+    }
+
+    /* ==================== QR SCANNER ADMIN ==================== */
+    function openQrScannerModal() {
+      if (session.role !== "admin") return;
+      document.getElementById("qrScannerModal").classList.add("open");
+      document.body.style.overflow = "hidden";
+      restartQrScanner();
+    }
+
+    async function stopQrScanner() {
+      if (html5QrScanner && isScannerRunning) {
+        try {
+          await html5QrScanner.stop();
+        } catch (_) {}
+      }
+      isScannerRunning = false;
+    }
+
+    async function closeQrScannerModal() {
+      await stopQrScanner();
+      document.getElementById("qrScannerModal").classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    async function restartQrScanner() {
+      await stopQrScanner();
+      const camSection = document.getElementById("scannerCameraSection");
+      const detailsBox = document.getElementById("scannedClientDetails");
+      const restartBtn = document.getElementById("btnRestartScan");
+      const statusMsg = document.getElementById("scannerStatusMsg");
+
+      camSection.classList.remove("d-none");
+      detailsBox.classList.add("d-none");
+      detailsBox.innerHTML = "";
+      restartBtn.classList.add("d-none");
+      statusMsg.textContent = "Démarrage de la caméra...";
+
+      if (typeof Html5Qrcode === "undefined") {
+        statusMsg.textContent = "Module scanner indisponible.";
+        return;
+      }
+
+      if (!html5QrScanner) {
+        html5QrScanner = new Html5Qrcode("qrReaderContainer");
+      }
+
+      try {
+        await html5QrScanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 230, height: 230 } },
+          (decodedText) => {
+            handleScannedQrCode(decodedText);
+          },
+          () => {}
+        );
+        isScannerRunning = true;
+        statusMsg.textContent = "Pointez la caméra vers le code QR du client...";
+      } catch (err) {
+        statusMsg.textContent = "Caméra non accessible. Vous pouvez importer une photo du QR ci-dessous.";
+      }
+    }
+
+    async function scanQrFromImageFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      await stopQrScanner();
+      if (!html5QrScanner) {
+        html5QrScanner = new Html5Qrcode("qrReaderContainer");
+      }
+      try {
+        const decodedText = await html5QrScanner.scanFile(file, true);
+        handleScannedQrCode(decodedText);
+      } catch (e) {
+        Swal.fire({ icon: "error", title: "QR non détecté sur l'image", target: "#qrScannerModal" });
+      }
+      event.target.value = "";
+    }
+
+    async function handleScannedQrCode(rawText) {
+      await stopQrScanner();
+      const scannedPhone = normalizePhone(rawText);
+      const rawClean = String(rawText || "").trim();
+
+      const client = state.clients.find(c =>
+        (scannedPhone && normalizePhone(c.phone) === scannedPhone) ||
+        (rawClean && (c.code || "").toUpperCase() === rawClean.toUpperCase())
+      );
+
+      document.getElementById("scannerCameraSection").classList.add("d-none");
+      document.getElementById("btnRestartScan").classList.remove("d-none");
+      const detailsBox = document.getElementById("scannedClientDetails");
+      detailsBox.classList.remove("d-none");
+
+      if (!client) {
+        detailsBox.innerHTML = `
+          <div class="card card-soft p-4 text-center">
+            <div class="fs-1 text-danger mb-2"><i class="fa-solid fa-circle-xmark"></i></div>
+            <h5 class="fw-bold text-primary mb-2">Client introuvable</h5>
+            <p class="small text-secondary mb-3">Aucun client ne correspond au QR scanné : <strong class="text-white">${escapeHtml(rawClean)}</strong></p>
+            <button class="btn btn-primary fw-semibold" onclick="restartQrScanner()"><i class="fa-solid fa-rotate-right me-1"></i> Réessayer</button>
+          </div>
+        `;
+        return;
+      }
+
+      renderScannedClientCard(client.id);
+    }
+
+    function renderScannedClientCard(clientId) {
+      const c = state.clients.find(x => x.id === clientId);
+      if (!c) return;
+      const detailsBox = document.getElementById("scannedClientDetails");
+      const target = state.settings.targetAmount || 150;
+      const rewardMax = state.settings.rewardMax || 30;
+      const isReady = !c.blocked && c.spent >= target;
+      const pct = Math.min(100, Math.round((c.spent / target) * 100));
+      const reste = Math.max(0, +(target - c.spent).toFixed(2));
+      const overflow = Math.max(0, +(c.spent - target).toFixed(2));
+      const hist = (c.history || []).slice().reverse();
+
+      detailsBox.innerHTML = `
+        <div class="card card-soft p-3 mb-3">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+              <div class="scan-detail-label">Client identifié</div>
+              <h4 class="fw-bold text-white mb-1">${escapeHtml(c.name)}</h4>
+              <span class="code-pill">${escapeHtml(c.code)}</span>
+            </div>
+            <span class="badge ${c.blocked ? "text-bg-danger" : isReady ? "text-bg-success" : "text-bg-warning"} fs-6">
+              ${c.blocked ? "Bloqué" : `${c.spent} / ${target} DH`}
+            </span>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <div class="p-2 rounded-3" style="background:#141417; border:1px solid #27272a;">
+                <div class="scan-detail-label">Téléphone</div>
+                <div class="fw-semibold text-white small">${escapeHtml(c.phone || "-")}</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-2 rounded-3" style="background:#141417; border:1px solid #27272a;">
+                <div class="scan-detail-label">Consommations gratuites</div>
+                <div class="fw-semibold text-white small">${c.freeUsed || 0} utilisée(s)</div>
+              </div>
+            </div>
+          </div>
+
+          ${c.blocked
+            ? `<div class="alert alert-danger py-2 small fw-semibold">Ce client est actuellement bloqué.</div>`
+            : isReady
+              ? `<div class="alert alert-success py-2 small fw-bold"><i class="fa-solid fa-gift me-1"></i> Consommation GRATUITE disponible (max ${rewardMax} DH) !${overflow > 0 ? ` (+${overflow} DH reportés)` : ""}</div>`
+              : `<div class="small text-secondary mb-1">Reste <strong class="text-white">${reste} DH</strong> pour la consommation gratuite (max ${rewardMax} DH).</div>`
+          }
+
+          <div class="progress mb-3" style="background:#27272a;">
+            <div class="progress-bar ${c.blocked ? "bg-danger" : isReady ? "bg-success" : "bg-primary"}" style="width:${pct}%"></div>
+          </div>
+
+          <!-- Actions rapides directement depuis le scan -->
+          <div class="d-grid gap-2 mb-3">
+            <button class="btn btn-primary py-2 fw-semibold" onclick="quickAddAmountFromScan(${c.id})" ${c.blocked ? "disabled" : ""}>
+              <i class="fa-solid fa-plus me-1"></i> Ajouter un montant (DH)
+            </button>
+            ${isReady ? `
+              <button class="btn btn-success py-2 fw-semibold" onclick="quickResetFromScan(${c.id})">
+                <i class="fa-solid fa-rotate-left me-1"></i> Valider consommation gratuite & Reset${overflow > 0 ? ` (+${overflow} DH)` : ""}
+              </button>
+            ` : ""}
+            <div class="d-flex gap-2">
+              <button class="btn btn-outline-light flex-fill btn-sm py-2" onclick="closeQrScannerModal(); openClientModal(${c.id});">
+                <i class="fa-solid fa-pen me-1"></i> Modifier
+              </button>
+              <button class="btn btn-outline-success flex-fill btn-sm py-2" onclick="sendWhatsApp(${c.id})">
+                <i class="fa-brands fa-whatsapp me-1"></i> WhatsApp
+              </button>
+            </div>
+          </div>
+
+          <div class="scan-detail-label mb-2">Historique récent</div>
+          ${hist.length
+            ? `<ul class="list-group list-group-flush small">${hist.slice(0, 6).map(h => `
+                <li class="list-group-item px-0 d-flex justify-content-between bg-transparent text-light border-secondary">
+                  <span>${escapeHtml(h.label)}</span>
+                  <span class="fw-semibold text-primary">${escapeHtml(h.delta)}</span>
+                </li>`).join("")}</ul>`
+            : '<div class="text-secondary small">Aucune opération enregistrée.</div>'
+          }
+        </div>
+      `;
+    }
+
+    async function quickAddAmountFromScan(id) {
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      const { value } = await Swal.fire({
+        title: `+ Montant (DH) : ${c.name}`,
+        input: "number",
+        inputLabel: "Montant (DH)",
+        inputValue: 15,
+        showCancelButton: true,
+        confirmButtonText: "Ajouter",
+        target: "#qrScannerModal"
+      });
+      const delta = parseFloat(value);
+      if (isNaN(delta) || delta <= 0) return;
+      c.spent = +(c.spent + delta).toFixed(2);
+      c.history = c.history || [];
+      c.history.push({ label: "Consommation Café", delta: `+${delta} DH` });
+      renderScannedClientCard(id);
+      await syncNow(true);
+      renderScannedClientCard(id);
+    }
+
+    async function quickResetFromScan(id) {
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      const target = state.settings.targetAmount;
+      const overflow = Math.max(0, +(c.spent - target).toFixed(2));
+      const res = await Swal.fire({
+        title: "Valider & réinitialiser ?",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "Oui, reset",
+        confirmButtonColor: "#15803d",
+        target: "#qrScannerModal"
+      });
+      if (!res.isConfirmed) return;
+      c.spent = overflow;
+      c.freeUsed = (c.freeUsed || 0) + 1;
+      c.history = overflow > 0
+        ? [{ label: "Report dépassement (cycle précédent)", delta: `+${overflow} DH` }]
+        : [{ label: "Nouveau cycle (après consommation gratuite)", delta: "0 DH" }];
+      renderScannedClientCard(id);
+      await syncNow(true);
+      renderScannedClientCard(id);
+    }
+    /* ========================================================= */
+
+    async function saveSettings() {
+      state.settings = {
+        name: document.getElementById("cfgName").value.trim() || "Fidélité Café",
+        targetAmount: Math.max(10, parseFloat(document.getElementById("cfgTarget").value || "150") || 150),
+        rewardMax: Math.max(5, parseFloat(document.getElementById("cfgRewardMax").value || "30") || 30),
+        accent: document.getElementById("cfgColor").value || "#d97706",
+        density: document.getElementById("cfgDensity").value
+      };
+      await syncNow(true);
+    }
+
+    function renderPasswords() {
+      const el = document.getElementById("passwordsList");
+      el.innerHTML = state.passwords.map((p) => `
+        <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+          <div><div class="fw-semibold">${escapeHtml(p.label)}</div><div class="small text-muted">••••••</div></div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-primary" onclick="editPassword(${p.id})"><i class="fa-solid fa-pen"></i></button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deletePassword(${p.id})" ${state.passwords.length <= 1 ? "disabled" : ""}><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function addPassword() {
+      const { value } = await Swal.fire({
+        title: "Nouveau mot de passe",
+        html: '<div class="text-start mt-2"><label class="form-label small fw-semibold mb-1" style="color:#3b82f6;">Libellé</label><input id="pw-label" class="swal2-input m-0 w-100 mb-3" placeholder="Libellé"><label class="form-label small fw-semibold mb-1" style="color:#3b82f6;">Mot de passe</label><input id="pw-val" type="password" class="swal2-input m-0 w-100" placeholder="Mot de passe"></div>',
+        showCancelButton: true, confirmButtonText: "Ajouter",
+        preConfirm: () => {
+          const label = document.getElementById("pw-label").value.trim() || "Accès Café";
+          const val = document.getElementById("pw-val").value;
+          if (!val || val.length < 3) return Swal.showValidationMessage("Minimum 3 caractères");
+          return { label, val };
+        }
+      });
+      if (!value) return;
+      state.passwords.push({ id: Date.now(), label: value.label, hash: await sha256(value.val), createdAt: new Date().toISOString() });
+      await syncNow(true);
+    }
+
+    async function editPassword(id) {
+      const p = state.passwords.find(x => x.id === id);
+      if (!p) return;
+      const { value } = await Swal.fire({
+        title: "Modifier mot de passe",
+        html: `<div class="text-start mt-2"><label class="form-label small fw-semibold mb-1" style="color:#3b82f6;">Libellé</label><input id="pw-label" class="swal2-input m-0 w-100 mb-3" value="${escapeAttr(p.label)}"><label class="form-label small fw-semibold mb-1" style="color:#3b82f6;">Nouveau mot de passe</label><input id="pw-val" type="password" class="swal2-input m-0 w-100" placeholder="Nouveau mot de passe"></div>`,
+        showCancelButton: true, confirmButtonText: "Mettre à jour",
+        preConfirm: () => {
+          const label = document.getElementById("pw-label").value.trim() || p.label;
+          const val = document.getElementById("pw-val").value;
+          if (!val || val.length < 3) return Swal.showValidationMessage("Minimum 3 caractères");
+          return { label, val };
+        }
+      });
+      if (!value) return;
+      const newHash = await sha256(value.val);
+      p.label = value.label;
+      p.hash = newHash;
+      await syncNow(true);
+      session.passwordHash = newHash;
+    }
+
+    async function deletePassword(id) {
+      if (state.passwords.length <= 1) return Swal.fire("Impossible", "Au moins 1 mot de passe requis.", "warning");
+      const res = await Swal.fire({ title: "Supprimer ?", icon: "warning", showCancelButton: true, confirmButtonText: "Supprimer" });
+      if (!res.isConfirmed) return;
+      state.passwords = state.passwords.filter(x => x.id !== id);
+      await syncNow(true);
+    }
+
+    function generateCode() {
+      const set = new Set(state.clients.map(c => (c.code || "").toUpperCase()));
+      let code = "";
+      do { code = `CAF-${Math.floor(1000 + Math.random() * 9000)}`; } while (set.has(code));
+      return code;
+    }
+    function fillGeneratedCode() { document.getElementById("mCode").value = generateCode(); }
+
+    function openClientModal(existingId = null) {
+      editingClientId = existingId;
+      const existing = existingId ? state.clients.find(c => c.id === existingId) : null;
+      document.getElementById("fsModalTitle").innerHTML = existing ? '<i class="fa-solid fa-user-pen me-2 accent-text"></i>Modifier client' : '<i class="fa-solid fa-user-plus me-2 accent-text"></i>Nouveau client';
+      document.getElementById("mName").value = existing?.name || "";
+      document.getElementById("mPhone").value = existing?.phone || "";
+      document.getElementById("mCode").value = existing?.code || generateCode();
+      document.getElementById("mSpent").value = existing ? existing.spent : 0;
+      document.getElementById("clientFullscreenModal").classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+    function closeClientModal() {
+      document.getElementById("clientFullscreenModal").classList.remove("open");
+      document.body.style.overflow = "";
+      editingClientId = null;
+    }
+
+    async function submitClientModal() {
+      const name = document.getElementById("mName").value.trim();
+      const phone = document.getElementById("mPhone").value.trim();
+      const code = (document.getElementById("mCode").value || "").trim().toUpperCase();
+      const spent = Math.max(0, parseFloat(document.getElementById("mSpent").value || "0") || 0);
+      if (!name) return Swal.fire({ icon: "warning", title: "Nom obligatoire", target: "#clientFullscreenModal" });
+      if (normalizePhone(phone).length < 8) return Swal.fire({ icon: "warning", title: "Téléphone obligatoire", target: "#clientFullscreenModal" });
+      if (!code) return Swal.fire({ icon: "warning", title: "Code obligatoire", target: "#clientFullscreenModal" });
+      if (state.clients.some(x => x.id !== editingClientId && (x.code || "").toUpperCase() === code)) return Swal.fire({ icon: "warning", title: "Code déjà utilisé", target: "#clientFullscreenModal" });
+
+      if (editingClientId) {
+        const ex = state.clients.find(c => c.id === editingClientId);
+        if (ex) {
+          const diff = spent - ex.spent;
+          ex.name = name; ex.phone = phone; ex.code = code; ex.spent = spent;
+          if (diff !== 0) { ex.history = ex.history || []; ex.history.push({ label: "Ajustement", delta: `${diff > 0 ? "+" : ""}${diff} DH` }); }
+        }
+      } else {
+        state.clients.unshift({ id: Date.now(), name, phone, code, spent, blocked: false, freeUsed: 0, history: spent ? [{ label: "Cumul initial", delta: `+${spent} DH` }] : [] });
+      }
+      closeClientModal();
+      await syncNow(true);
+    }
+
+    async function addAmount(id) {
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      const { value } = await Swal.fire({ title: `+ Montant (DH) : ${c.name}`, input: "number", inputLabel: "Montant (DH)", inputValue: 15, showCancelButton: true, confirmButtonText: "Ajouter" });
+      const delta = parseFloat(value);
+      if (isNaN(delta) || delta <= 0) return;
+      c.spent = +(c.spent + delta).toFixed(2);
+      c.history = c.history || [];
+      c.history.push({ label: "Consommation Café", delta: `+${delta} DH` });
+      await syncNow(true);
+    }
+
+    async function resetCounter(id) {
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      const target = state.settings.targetAmount;
+      const overflow = Math.max(0, +(c.spent - target).toFixed(2));
+      const res = await Swal.fire({ title: "Valider & réinitialiser ?", icon: "question", showCancelButton: true, confirmButtonText: "Oui, reset", confirmButtonColor: "#15803d" });
+      if (!res.isConfirmed) return;
+      c.spent = overflow;
+      c.freeUsed = (c.freeUsed || 0) + 1;
+      c.history = overflow > 0 ? [{ label: "Report dépassement (cycle précédent)", delta: `+${overflow} DH` }] : [{ label: "Nouveau cycle (après consommation gratuite)", delta: "0 DH" }];
+      await syncNow(true);
+    }
+
+    async function toggleBlock(id) {
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      c.blocked = !c.blocked;
+      await syncNow(true);
+    }
+
+    async function deleteClient(id) {
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      const res = await Swal.fire({ title: `Supprimer ${c.name} ?`, icon: "warning", showCancelButton: true, confirmButtonText: "Supprimer", confirmButtonColor: "#dc3545" });
+      if (!res.isConfirmed) return;
+      state.clients = state.clients.filter(x => x.id !== id);
+      await syncNow(true);
+    }
+
+    function sendWhatsApp(id) {
+      const c = state.clients.find(x => x.id === id);
+      let p = (c?.phone || "").replace(/\D/g, "");
+      if (!p) return;
+      if (p.startsWith("0")) p = "212" + p.slice(1);
+      const target = state.settings.targetAmount || 150;
+      const rewardMax = state.settings.rewardMax || 30;
+      const overflow = Math.max(0, +(c.spent - target).toFixed(2));
+      const msg = `Salam ${c.name} 👋,\nCumul: *${c.spent}/${target} DH*\nCode accès: *${c.code}*${c.spent >= target ? `\n*Consommation GRATUITE (dans la limite de ${rewardMax} DH) !*${overflow > 0 ? ` (+${overflow} DH reportés)` : ""}` : ""}`;
+      window.open(`https://wa.me/${p}?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    function renderClients() {
+      const target = state.settings.targetAmount;
+      const q = (document.getElementById("searchInput").value || "").toLowerCase();
+      const status = document.getElementById("filterStatus").value;
+      const filtered = state.clients.filter(c => {
+        const matchQ = c.name.toLowerCase().includes(q) || (c.phone || "").toLowerCase().includes(q) || (c.code || "").toLowerCase().includes(q);
+        if (!matchQ) return false;
+        if (status === "ready") return !c.blocked && c.spent >= target;
+        if (status === "blocked") return Boolean(c.blocked);
+        if (status === "active") return !c.blocked;
+        return true;
+      });
+      document.getElementById("statsTotal").textContent = `${state.clients.length} client(s)`;
+      document.getElementById("statsReady").textContent = `${state.clients.filter(c => !c.blocked && c.spent >= target).length} gratuite(s)`;
+      const el = document.getElementById("clientsList");
+      if (!filtered.length) return (el.innerHTML = '<div class="text-center text-muted py-5">Aucun client.</div>');
+      el.innerHTML = filtered.map(c => {
+        const isReady = !c.blocked && c.spent >= target;
+        const pct = Math.min(100, Math.round((c.spent / target) * 100));
+        const overflow = Math.max(0, +(c.spent - target).toFixed(2));
+        return `<div class="col-12 col-md-6"><div class="card card-soft p-3 ${c.blocked ? "blocked-card" : isReady ? "reward-ready" : ""}">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div><div class="fw-bold">${escapeHtml(c.name)}</div><div class="small text-muted">${escapeHtml(c.phone || "")}</div><span class="code-pill d-inline-block mt-1">${escapeHtml(c.code)}</span></div>
+            <span class="badge ${c.blocked ? "text-bg-secondary" : isReady ? "text-bg-success" : "text-bg-warning"} fs-6">${c.spent} DH</span>
+          </div>
+          <div class="progress mb-3"><div class="progress-bar ${c.blocked ? "bg-secondary" : isReady ? "bg-success" : "bg-warning"}" style="width:${pct}%"></div></div>
+          <div class="d-flex flex-wrap gap-1">
+            <button class="btn btn-sm btn-dark flex-fill" onclick="addAmount(${c.id})" ${c.blocked ? "disabled" : ""}><i class="fa-solid fa-plus"></i> DH</button>
+            ${isReady ? `<button class="btn btn-sm btn-success flex-fill fw-semibold" onclick="resetCounter(${c.id})" title="Consommation gratuite max ${state.settings.rewardMax || 30} DH"><i class="fa-solid fa-gift me-1"></i>Gratuit (${state.settings.rewardMax || 30} DH) & Reset${overflow > 0 ? ` (+${overflow})` : ""}</button>` : ""}
+            <button class="btn btn-sm btn-outline-primary" onclick="openClientModal(${c.id})"><i class="fa-solid fa-pen"></i></button>
+            <button class="btn btn-sm btn-outline-warning" onclick="toggleBlock(${c.id})"><i class="fa-solid fa-ban"></i></button>
+            <button class="btn btn-sm btn-outline-success" onclick="sendWhatsApp(${c.id})"><i class="fa-brands fa-whatsapp"></i></button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteClient(${c.id})"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div></div>`;
+      }).join("");
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "backup.json"; a.click();
+    }
+    function importBackup(e) {
+      const file = e.target.files?.[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = async () => {
+        try {
+          const p = JSON.parse(r.result);
+          if (!p || !Array.isArray(p.clients)) throw new Error();
+          state = { ...state, ...p };
+          await syncNow(true);
+        } catch { Swal.fire("Fichier invalide", "", "error"); }
+      };
+      r.readAsText(file);
+    }
+
+    function escapeHtml(s) { return String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])); }
+    function escapeAttr(s) { return escapeHtml(s).replace(/`/g, "&#96;"); }
+
+    (async function init() {
+      try {
+        const res = await fetch(`${API_URL}?action=meta`);
+        const d = await res.json();
+        if (d?.ok && d.settings) {
+          state.settings = { ...state.settings, ...d.settings };
+          if (!d.settings.rewardMax) state.settings.rewardMax = 30;
+          if (state.settings.name === "Fidélité Salon") state.settings.name = "Fidélité Café";
+          if (state.settings.targetAmount === 300) state.settings.targetAmount = 150;
+        }
+      } catch (_) {}
+      applySettingsUI();
+    })();
+  </script>
+</body>
+</html>
