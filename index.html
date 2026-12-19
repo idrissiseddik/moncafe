@@ -126,8 +126,16 @@
         #qrReaderContainer { width: 100%; border-radius: 14px; overflow: hidden; background: #0f172a; }
         .client-item { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 0.9rem 1rem; margin-bottom: 0.7rem; }
         .badge-balance { background: var(--cafe-primary-light); color: var(--cafe-primary-dark); font-weight: 700; padding: 0.4rem 0.7rem; border-radius: 10px; font-size: 0.88rem; }
-        .tx-item { border-left: 4px solid var(--cafe-primary); background: #faf7f4; border-radius: 0 12px 12px 0; padding: 0.75rem 0.9rem; margin-bottom: 0.65rem; }
+        .tx-item { border-left: 4px solid var(--cafe-primary); background: #faf7f4; border: 1px solid #ece3d8; border-left-width: 4px; border-left-color: var(--cafe-primary); border-radius: 0 12px 12px 0; padding: 0.85rem 1rem; margin-bottom: 0.75rem; }
         .tx-item.withdraw { border-left-color: #d97706; }
+        .tx-details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem 0.9rem; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed #d6ccc2; font-size: 0.82rem; }
+        .tx-detail-row { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; }
+        .tx-detail-label { color: var(--cafe-muted); }
+        .tx-detail-val { font-weight: 600; color: var(--cafe-text); text-align: right; }
+        .tx-badge-type { font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 999px; background: var(--cafe-primary-light); color: var(--cafe-primary-dark); }
+        .tx-item.withdraw .tx-badge-type { background: #ffedd5; color: #9a3412; }
+        .tx-id { font-size: 0.7rem; color: #9ca3af; font-family: monospace; }
+        .balance-error-msg { font-size: 0.8rem; color: #dc2626; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 0.45rem 0.7rem; margin-top: 0.45rem; }
         .picker-item { padding: 0.75rem 1rem; border: 1px solid #e5e7eb; border-radius: 12px; margin-bottom: 0.5rem; cursor: pointer; }
         .picker-item:hover { background: #fdf8f3; border-color: var(--cafe-accent); }
         .hidden { display: none !important; }
@@ -323,6 +331,7 @@
                             <input type="number" step="0.01" min="0" id="txUseBalance" class="form-control fw-bold" value="0" oninput="updateTxPreview()">
                             <button type="button" class="btn btn-cafe-outline" onclick="useMaxBalance()">Max</button>
                         </div>
+                        <div id="txBalanceError" class="balance-error-msg hidden"></div>
                     </div>
                     <div class="mb-3"><input type="text" id="txNote" class="form-control" placeholder="Note (ex: Café + croissant, Table 4...)"></div>
                     <div class="calc-preview mb-3">
@@ -444,7 +453,7 @@
     <script>
         // =====================================================================
         // COLLEZ ICI L'URL DE VOTRE SERVEUR API (TERMINANT PAR /exec) :
-        const API_URL = 'https://script.google.com/macros/s/AKfycbyMwitmvGQotM8aUy3_6IIrAY-jeINGTITh3SmNgQmZHcyXgCrYEvp6VkZMXfOP-Exj/exec';
+        const API_URL = '';
         // =====================================================================
 
         const CACHE_KEY = 'cafe_loyalty_cache_v1';
@@ -799,14 +808,37 @@
             const avail = c ? Number(c.balance) : 0;
             const isC = txTypeConsumption.checked;
             const cons = isC ? Math.max(0, parseFloat(txConsumptionAmount.value) || 0) : 0;
-            let useBal = Math.max(0, parseFloat(txUseBalance.value) || 0);
+            const rawUseBal = Math.max(0, parseFloat(txUseBalance.value) || 0);
+            const errEl = document.getElementById('txBalanceError');
+            const useInput = document.getElementById('txUseBalance');
+
+            let errMsg = '';
+            if (c && rawUseBal > avail) {
+                const diff = rawUseBal - avail;
+                errMsg = `<i class="fa-solid fa-circle-exclamation me-1"></i>Solde insuffisant : vous avez saisi <strong>${formatDH(rawUseBal)}</strong> alors que le client dispose uniquement de <strong>${formatDH(avail)}</strong> (dépassement de <strong>${formatDH(diff)}</strong>).`;
+            } else if (c && isC && cons > 0 && rawUseBal > cons) {
+                errMsg = `<i class="fa-solid fa-circle-exclamation me-1"></i>Le solde utilisé (<strong>${formatDH(rawUseBal)}</strong>) dépasse le montant de la consommation (<strong>${formatDH(cons)}</strong>). Maximum autorisé : <strong>${formatDH(Math.min(cons, avail))}</strong>.`;
+            }
+
+            if (errEl && useInput) {
+                if (errMsg) {
+                    errEl.innerHTML = errMsg;
+                    errEl.classList.remove('hidden');
+                    useInput.classList.add('is-invalid');
+                } else {
+                    errEl.classList.add('hidden');
+                    errEl.innerHTML = '';
+                    useInput.classList.remove('is-invalid');
+                }
+            }
+
             const maxA = isC ? Math.min(cons, avail) : avail;
-            if (useBal > maxA) useBal = maxA;
+            const effectiveUse = Math.min(rawUseBal, maxA);
             const bonus = isC ? Number((cons * db.bonusRate / 100).toFixed(2)) : 0;
-            previewNetPay.textContent = formatDH(Math.max(0, cons - useBal));
+            previewNetPay.textContent = formatDH(Math.max(0, cons - effectiveUse));
             previewBonus.textContent = '+' + formatDH(bonus);
-            previewUsed.textContent = '-' + formatDH(useBal);
-            previewNewBalance.textContent = formatDH(Math.max(0, avail - useBal + bonus));
+            previewUsed.textContent = '-' + formatDH(rawUseBal > avail ? rawUseBal : effectiveUse);
+            previewNewBalance.textContent = formatDH(Math.max(0, avail - effectiveUse + bonus));
         }
 
         async function handleTransaction(e) {
@@ -820,9 +852,50 @@
             if (isC && cons <= 0) {
                 return Swal.fire({ icon: 'warning', title: 'Montant invalide', text: 'Saisissez le montant de consommation.', confirmButtonColor: db.branding.colorPrimary });
             }
-            let useBal = Math.max(0, parseFloat(txUseBalance.value) || 0);
-            const maxA = isC ? Math.min(cons, Number(c.balance)) : Number(c.balance);
-            useBal = Math.min(useBal, maxA);
+            const availBal = Number(c.balance) || 0;
+            const useBal = Math.max(0, parseFloat(txUseBalance.value) || 0);
+            if (useBal > availBal) {
+                const diff = useBal - availBal;
+                return Swal.fire({
+                    icon: 'error',
+                    title: 'Solde insuffisant',
+                    html: `
+                        <div class="text-start small p-2 rounded-3" style="background:#fef2f2;border:1px solid #fecaca;">
+                            <div class="d-flex justify-content-between mb-1"><span>Client :</span><strong>${escapeHtml(c.name)}</strong></div>
+                            <div class="d-flex justify-content-between mb-1"><span>Solde demandé :</span><strong class="text-danger">${formatDH(useBal)}</strong></div>
+                            <div class="d-flex justify-content-between mb-1"><span>Solde disponible :</span><strong style="color:var(--cafe-primary);">${formatDH(availBal)}</strong></div>
+                            <div class="d-flex justify-content-between pt-1 border-top"><span>Dépassement :</span><strong class="text-danger">+${formatDH(diff)}</strong></div>
+                        </div>
+                        <div class="small text-muted mt-2">Veuillez saisir un montant inférieur ou égal à <strong>${formatDH(availBal)}</strong>.</div>
+                    `,
+                    confirmButtonText: 'Corriger',
+                    confirmButtonColor: db.branding.colorPrimary
+                });
+            }
+            if (isC && useBal > cons) {
+                return Swal.fire({
+                    icon: 'error',
+                    title: 'Montant invalide',
+                    html: `
+                        <div class="text-start small p-2 rounded-3" style="background:#fef2f2;border:1px solid #fecaca;">
+                            <div class="d-flex justify-content-between mb-1"><span>Solde à utiliser :</span><strong class="text-danger">${formatDH(useBal)}</strong></div>
+                            <div class="d-flex justify-content-between mb-1"><span>Montant consommation :</span><strong>${formatDH(cons)}</strong></div>
+                            <div class="d-flex justify-content-between pt-1 border-top"><span>Maximum autorisé :</span><strong>${formatDH(Math.min(cons, availBal))}</strong></div>
+                        </div>
+                        <div class="small text-muted mt-2">Le solde utilisé ne peut pas dépasser le montant de la consommation.</div>
+                    `,
+                    confirmButtonText: 'Corriger',
+                    confirmButtonColor: db.branding.colorPrimary
+                });
+            }
+            if (!isC && useBal <= 0) {
+                return Swal.fire({
+                    icon: 'warning',
+                    title: 'Montant invalide',
+                    text: 'Veuillez saisir le montant du solde à utiliser.',
+                    confirmButtonColor: db.branding.colorPrimary
+                });
+            }
             const bonus = isC ? Number((cons * db.bonusRate / 100).toFixed(2)) : 0;
             const newBal = Math.max(0, Number((Number(c.balance) - useBal + bonus).toFixed(2)));
             const newTotalCons = isC
@@ -942,19 +1015,58 @@
                 const isW = t.type === 'withdraw';
                 const amt = Number(t.consumptionAmount !== undefined ? t.consumptionAmount : t.purchaseAmount) || 0;
                 const bonus = Number(t.bonusEarned) || 0;
+                const bonusRate = Number(t.bonusRateUsed) || 0;
                 const used = Number(t.balanceUsed) || 0;
+                const netPaid = t.netPaid !== undefined ? Number(t.netPaid) : Math.max(0, amt - used);
+                const balAfter = Number(t.balanceAfter) || 0;
+                const balBefore = Math.max(0, Number((balAfter - bonus + used).toFixed(2)));
+                const txId = t.id ? escapeHtml(t.id) : '--';
+
                 return `
                     <div class="tx-item ${isW ? 'withdraw' : ''}">
-                        <div class="d-flex justify-content-between small mb-1">
-                            <strong>${isW ? 'Utilisation de solde' : 'Consommation (' + formatDH(amt) + ')'}</strong>
-                            <span class="text-muted">${formatDate(t.date)}</span>
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <span class="tx-badge-type">
+                                <i class="fa-solid ${isW ? 'fa-wallet' : 'fa-mug-hot'} me-1"></i>
+                                ${isW ? 'Utilisation de solde' : 'Consommation'}
+                            </span>
+                            <span class="small text-muted fw-medium">${formatDate(t.date)}</span>
                         </div>
-                        <div class="d-flex flex-wrap gap-3 small">
-                            ${!isW && bonus > 0 ? `<span style="color:var(--cafe-primary);">Bonus: <strong>+${formatDH(bonus)}</strong></span>` : ''}
-                            ${used > 0 ? `<span class="text-danger">Utilisé: <strong>-${formatDH(used)}</strong></span>` : ''}
-                            <span>Solde après: <strong>${formatDH(t.balanceAfter)}</strong></span>
+
+                        <div class="tx-details-grid">
+                            ${!isW ? `
+                                <div class="tx-detail-row">
+                                    <span class="tx-detail-label">Montant conso.</span>
+                                    <span class="tx-detail-val">${formatDH(amt)}</span>
+                                </div>
+                                <div class="tx-detail-row">
+                                    <span class="tx-detail-label">Net payé</span>
+                                    <span class="tx-detail-val">${formatDH(netPaid)}</span>
+                                </div>
+                                <div class="tx-detail-row">
+                                    <span class="tx-detail-label">Taux bonus</span>
+                                    <span class="tx-detail-val">${bonusRate}%</span>
+                                </div>
+                                <div class="tx-detail-row">
+                                    <span class="tx-detail-label">Bonus gagné</span>
+                                    <span class="tx-detail-val" style="color:var(--cafe-primary);">+${formatDH(bonus)}</span>
+                                </div>
+                            ` : ''}
+                            <div class="tx-detail-row">
+                                <span class="tx-detail-label">Solde utilisé</span>
+                                <span class="tx-detail-val ${used > 0 ? 'text-danger' : ''}">${used > 0 ? '-' + formatDH(used) : formatDH(0)}</span>
+                            </div>
+                            <div class="tx-detail-row">
+                                <span class="tx-detail-label">Solde avant</span>
+                                <span class="tx-detail-val">${formatDH(balBefore)}</span>
+                            </div>
+                            <div class="tx-detail-row" style="grid-column: 1 / -1; padding-top: 0.3rem; border-top: 1px solid #e5ddd3;">
+                                <span class="tx-detail-label fw-semibold">Solde après opération</span>
+                                <span class="tx-detail-val fs-6" style="color:var(--cafe-primary-dark);">${formatDH(balAfter)}</span>
+                            </div>
                         </div>
-                        ${t.note ? `<div class="small text-muted mt-1"><i class="fa-regular fa-note-sticky me-1"></i>${escapeHtml(t.note)}</div>` : ''}
+
+                        ${t.note ? `<div class="small text-muted mt-2 pt-1" style="border-top: 1px dotted #e5ddd3;"><i class="fa-regular fa-note-sticky me-1"></i><strong>Note :</strong> ${escapeHtml(t.note)}</div>` : ''}
+                        <div class="d-flex justify-content-end mt-1"><span class="tx-id">Réf: ${txId}</span></div>
                     </div>
                 `;
             }).join('');
